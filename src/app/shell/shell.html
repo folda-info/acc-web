@@ -1,0 +1,149 @@
+<div class="app-layout">
+
+  <!-- Mobile top bar -->
+  <header class="mobile-bar">
+    <button class="hamburger" (click)="toggleMenu()" aria-label="เมนู">
+      <span class="ham-line" [class.open]="menuOpen()"></span>
+      <span class="ham-line" [class.open]="menuOpen()"></span>
+      <span class="ham-line" [class.open]="menuOpen()"></span>
+    </button>
+    <a class="brand" routerLink="/dashboard" (click)="closeMenu()">
+      <span class="brand-acc">acc</span>
+      <span class="brand-sep">·</span>
+      <span class="brand-folda">folda</span>
+    </a>
+  </header>
+
+  <!-- Sidebar overlay (mobile) -->
+  @if (menuOpen()) {
+    <div class="mobile-overlay" (click)="closeMenu()"></div>
+  }
+
+  <!-- Sidebar -->
+  <nav class="sidebar" [class.open]="menuOpen()" aria-label="Navigation">
+    <!-- Brand -->
+    <a class="sidebar-brand" routerLink="/dashboard" (click)="closeMenu()">
+      <img src="folda-icon.png" alt="Folda" class="brand-icon" />
+      <div>
+        <div class="brand-name">acc</div>
+        <div class="brand-sub">folda.co.th</div>
+      </div>
+    </a>
+
+    <!-- Nav groups -->
+    <div class="nav-scroll">
+      @for (group of navGroups; track group.section) {
+        @if (group.section) {
+          <div class="nav-section">{{ group.section }}</div>
+        }
+        @for (item of group.items; track item.path) {
+          <a class="nav-item" [routerLink]="item.path" routerLinkActive="active"
+            [routerLinkActiveOptions]="{exact:true}" (click)="closeMenu()">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <path [attr.d]="icons[item.icon]"/>
+            </svg>
+            {{ item.label }}
+          </a>
+        }
+        @if (group.section === 'ตั้งค่า' && user()?.role === 'ADMIN') {
+          <a class="nav-item" routerLink="/settings/services" routerLinkActive="active"
+            (click)="closeMenu()">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <path [attr.d]="icons['briefcase']"/>
+            </svg>
+            รายการบริการ
+          </a>
+          <a class="nav-item" routerLink="/settings/lookups" routerLinkActive="active"
+            (click)="closeMenu()">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <path [attr.d]="icons['list']"/>
+            </svg>
+            รายการตั้งค่า
+          </a>
+        }
+      }
+    </div>
+
+    <!-- Footer -->
+    <div class="sidebar-footer">
+      @if (user()) {
+        <div class="user-card">
+          <a class="user-row" routerLink="/profile" (click)="closeMenu()">
+            <div class="user-avatar">{{ user()!.name.charAt(0) }}</div>
+            <div class="user-info">
+              <div class="user-name">{{ user()!.name }}</div>
+              <div class="user-role">{{ roleLabel(user()!.role) }}</div>
+            </div>
+          </a>
+          <div class="user-btns">
+            <button class="user-action-btn" [class.active]="showSwitch"
+              (click)="toggleSwitch()" title="สลับผู้ใช้">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/>
+              </svg>
+            </button>
+            <button class="user-action-btn danger" (click)="startLogout()" title="ออกจากระบบ">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </nav>
+
+  <!-- Page content -->
+  <main class="app-main">
+    <router-outlet />
+  </main>
+
+</div>
+
+@if (showSwitch) {
+  <div class="switch-overlay" (click)="toggleSwitch()"></div>
+  <div class="switch-modal">
+    <div class="switch-modal-header">
+      <span class="switch-modal-title">สลับผู้ใช้</span>
+      <button class="btn-icon" (click)="toggleSwitch()">✕</button>
+    </div>
+    <div class="switch-modal-body">
+      <div class="field">
+        <label class="label">ชื่อผู้ใช้</label>
+        <input class="input" [(ngModel)]="switchForm.username"
+          placeholder="username" autocomplete="username" autofocus>
+      </div>
+      <div class="field">
+        <label class="label">รหัสผ่าน</label>
+        <input class="input" type="password" [(ngModel)]="switchForm.password"
+          placeholder="password" (keyup.enter)="doSwitch()">
+      </div>
+      @if (switchError) { <div class="switch-error">{{ switchError }}</div> }
+    </div>
+    <div class="switch-modal-footer">
+      <button class="btn btn-primary" (click)="doSwitch()" [disabled]="switching">
+        @if (switching) { <span class="spinner-sm"></span> } เข้าสู่ระบบ
+      </button>
+      <button class="btn btn-secondary" (click)="toggleSwitch()">ยกเลิก</button>
+    </div>
+  </div>
+}
+
+@if (confirmLogout) {
+  <app-confirm-dialog
+    title="ออกจากระบบ?"
+    confirmLabel="ออกจากระบบ"
+    confirmClass="btn-danger"
+    (confirmed)="logout()"
+    (cancelled)="cancelLogout()">
+    ต้องการออกจากระบบใช่หรือไม่?
+  </app-confirm-dialog>
+}

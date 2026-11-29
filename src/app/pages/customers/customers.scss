@@ -1,0 +1,119 @@
+.loading-row, .empty-row {
+  color: var(--text-muted);
+  padding: 24px 0;
+}
+
+/* ── Table ───────────────────────────────────────── */
+.cust-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    padding: 9px 12px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+
+  td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.875rem;
+    vertical-align: middle;
+    &.actions-cell { text-align: right; white-space: nowrap; }
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+}
+
+.cust-name { font-weight: 500; }
+.sub-text   { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+.mono-text  { font-variant-numeric: tabular-nums; font-size: 0.82rem; color: var(--text-muted); }
+
+/* ── Panel ───────────────────────────────────────── */
+.panel-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.35);
+  z-index: 400;
+}
+
+.cust-panel {
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  width: 500px;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: -4px 0 24px rgba(0,0,0,.1);
+  z-index: 401;
+  display: flex;
+  flex-direction: column;
+  @media (max-width: 540px) { width: 100%; }
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  h2 { font-size: 1rem; font-weight: 600; margin: 0; }
+}
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panel-footer {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.cp-section-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--brand);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  margin-top: 4px;
+}
+
+.cp-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  @media (max-width: 400px) { grid-template-columns: 1fr; }
+}
+
+.co-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cust-delete-row {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-start;
+}
+

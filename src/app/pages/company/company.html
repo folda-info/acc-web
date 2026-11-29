@@ -1,0 +1,130 @@
+<div class="page-header">
+  <h1>ข้อมูลบริษัท</h1>
+</div>
+
+@if (loading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else {
+  <div class="co-form">
+
+    <!-- ชื่อบริษัท -->
+    <div class="co-card">
+      <div class="co-section-title">ชื่อบริษัท</div>
+      <div class="co-name-row">
+        <div class="co-field">
+          <label class="form-label">ภาษาไทย</label>
+          <input class="form-input" [(ngModel)]="form.name" name="name" placeholder="บริษัท ตัวอย่าง จำกัด" />
+        </div>
+        <div class="co-field">
+          <label class="form-label">English</label>
+          <input class="form-input" [(ngModel)]="form.nameEn" name="nameEn" placeholder="EXAMPLE CO., LTD." />
+        </div>
+        <div class="co-field co-branch">
+          <label class="form-label">สาขา</label>
+          <input class="form-input" [(ngModel)]="form.branch" name="branch" placeholder="สำนักงานใหญ่" />
+        </div>
+      </div>
+    </div>
+
+    <!-- ที่อยู่ -->
+    <div class="co-card">
+      <div class="co-section-title">ที่อยู่</div>
+      <div class="co-field">
+        <label class="form-label">บ้านเลขที่ / ถนน</label>
+        <input class="form-input" [(ngModel)]="form.addressLine" name="addressLine"
+          placeholder="123/4 ถนนสุขุมวิท" />
+      </div>
+      <app-thai-address
+        [province]="form.province ?? ''"
+        [district]="form.district ?? ''"
+        [subDistrict]="form.subDistrict ?? ''"
+        [zipCode]="form.zipCode ?? ''"
+        (provinceChange)="form.province = $event"
+        (districtChange)="form.district = $event"
+        (subDistrictChange)="form.subDistrict = $event"
+        (zipCodeChange)="form.zipCode = $event"
+      />
+      <div class="co-field">
+        <label class="form-label">
+          ที่อยู่ภาษาอังกฤษ
+          <span class="form-label-hint">(แสดงใน PDF)</span>
+        </label>
+        <input class="form-input" [(ngModel)]="form.addressEn" name="addressEn"
+          placeholder="123/4 Sukhumvit Rd., Khlong Tan, Khlong Toei, Bangkok 10110" />
+      </div>
+    </div>
+
+    <!-- ภาษี + ติดต่อ -->
+    <div class="co-row-cards">
+      <div class="co-card">
+        <div class="co-section-title">ภาษี</div>
+        <div class="co-field">
+          <label class="form-label">เลขประจำตัวผู้เสียภาษี</label>
+          <input class="form-input mono" [(ngModel)]="form.taxId" name="taxId"
+            placeholder="0000000000000" maxlength="13" />
+        </div>
+        <div class="co-field">
+          <label class="form-label">
+            เลข VAT
+            <span class="form-label-hint">(ถ้าต่างจาก Tax ID)</span>
+          </label>
+          <input class="form-input mono" [(ngModel)]="form.vatId" name="vatId"
+            placeholder="0000000000000" maxlength="13" />
+        </div>
+      </div>
+
+      <div class="co-card">
+        <div class="co-section-title">ข้อมูลติดต่อ</div>
+        <div class="co-field">
+          <label class="form-label">โทรศัพท์</label>
+          <input class="form-input" [(ngModel)]="form.phone" name="phone" placeholder="02-xxx-xxxx" />
+        </div>
+        <div class="co-field">
+          <label class="form-label">อีเมล</label>
+          <input class="form-input" [(ngModel)]="form.email" name="email" type="email"
+            placeholder="info@company.co.th" />
+        </div>
+        <div class="co-field">
+          <label class="form-label">เว็บไซต์</label>
+          <input class="form-input" [(ngModel)]="form.website" name="website"
+            placeholder="https://company.co.th" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Bank Section -->
+    <div class="section-card co-card">
+      <h2 class="co-section-title">ข้อมูลธนาคาร</h2>
+      <p class="co-section-hint">สำหรับพิมพ์บนใบวางบิลและเอกสารการชำระเงิน</p>
+      <div class="co-grid">
+        <div class="co-field">
+          <label class="form-label">ชื่อธนาคาร</label>
+          <input class="form-input" [(ngModel)]="form.bankName" name="bankName"
+            placeholder="ธนาคารกรุงไทย / กสิกรไทย / ฯลฯ" />
+        </div>
+        <div class="co-field">
+          <label class="form-label">สาขา</label>
+          <input class="form-input" [(ngModel)]="form.bankBranch" name="bankBranch"
+            placeholder="สาขาสีลม" />
+        </div>
+        <div class="co-field">
+          <label class="form-label">เลขบัญชี</label>
+          <input class="form-input" [(ngModel)]="form.bankAccountNumber" name="bankAccountNumber"
+            placeholder="xxx-x-xxxxx-x" />
+        </div>
+        <div class="co-field">
+          <label class="form-label">ชื่อบัญชี</label>
+          <input class="form-input" [(ngModel)]="form.bankAccountName" name="bankAccountName"
+            placeholder="บริษัท ..." />
+        </div>
+      </div>
+    </div>
+
+    <div class="co-actions">
+      <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+        @if (saving()) { <span class="spinner-sm"></span> } บันทึก
+      </button>
+    </div>
+
+  </div>
+}

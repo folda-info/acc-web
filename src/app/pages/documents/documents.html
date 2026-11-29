@@ -1,0 +1,676 @@
+<!-- ── Header ──────────────────────────────────────────── -->
+<div class="page-header">
+  <h1>{{ pageTitle() }}</h1>
+  <button class="btn btn-primary" (click)="openCreate()">+ สร้าง{{ pageTitle() }}</button>
+</div>
+
+<!-- ── Search & Filters ───────────────────────────────── -->
+<div class="filter-bar">
+  <div class="search-wrap">
+    <input class="input search-input"
+      [ngModel]="search()" (ngModelChange)="search.set($event); onSearchChange()"
+      placeholder="🔍  ค้นหาเลขที่ / ชื่อลูกค้า..."
+      [style.paddingRight]="search() ? '30px' : '12px'">
+    @if (search()) {
+      <button class="btn-search-clear" title="ล้าง"
+        (click)="search.set(''); onSearchChange()">✕</button>
+    }
+  </div>
+  <select class="select filter-select"
+    [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); onFilterChange()">
+    <option value="">สถานะทั้งหมด</option>
+    @for (s of currentStatusOptions; track s.value) {
+      <option [value]="s.value">{{ s.label }}</option>
+    }
+  </select>
+  @if (docType() === 'TAX_INVOICE') {
+    <app-month-picker class="filter-select"
+      [ngModel]="vatPeriodFilter()" (ngModelChange)="vatPeriodFilter.set($event); onFilterChange()"
+      placeholder="งวด VAT"></app-month-picker>
+  }
+</div>
+
+<!-- ── List ───────────────────────────────────────────── -->
+@if (loading()) {
+  <div class="loading-wrap"><span class="spinner-sm"></span></div>
+} @else {
+  <div class="section-card" style="padding:0">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>เลขที่</th><th>ลูกค้า</th>
+          <th>วันที่ออก</th>
+          @if (docType() === 'TAX_INVOICE') {
+            <th>วันบริการ</th><th>งวด VAT</th>
+          }
+          @if (docType() === 'BILLING_NOTE') {
+            <th>กำหนดชำระ</th>
+          }
+          <th class="col-right">ยอดรวม</th><th>สถานะ</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (d of pagedFiltered(); track d.id) {
+          <tr class="clickable-row" [class.selected-row]="selectedDoc()?.id===d.id" (click)="openDetail(d)">
+            <td class="doc-num"><strong>{{ d.documentNumber }}</strong></td>
+            <td>{{ d.customer?.name ?? '—' }}</td>
+            <td class="text-muted">{{ d.issueDate | beDate }}</td>
+            @if (docType() === 'TAX_INVOICE') {
+              <td class="text-muted">{{ d.serviceDate ? (d.serviceDate | beDate) : '—' }}</td>
+              <td class="text-muted">{{ d.vatPeriod ?? '—' }}</td>
+            }
+            @if (docType() === 'BILLING_NOTE') {
+              <td>
+                @if (d.dueDate && d.status === 'ISSUED') {
+                  <span class="due-badge due-{{ dueStatus(d.dueDate) }}">
+                    {{ d.dueDate | beDate }}
+                    @if (dueLabel(d.dueDate)) { <span class="due-hint">{{ dueLabel(d.dueDate) }}</span> }
+                  </span>
+                } @else if (d.dueDate) {
+                  <span class="text-muted">{{ d.dueDate | beDate }}</span>
+                } @else {
+                  <span class="text-muted">—</span>
+                }
+              </td>
+            }
+            <td class="col-right">{{ +d.total | number:'1.2-2' }}</td>
+            <td><span class="badge" [class]="statusClass[d.status]">{{ statusLabels[d.status] }}</span></td>
+          </tr>
+        }
+        @if (pagedFiltered().length === 0) {
+          <tr><td colspan="8" class="empty-state" style="border:none">ไม่มีเอกสาร</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (filtered().length > pageSize) {
+    <div class="pagination-bar">
+      <span class="page-info">{{ (page()-1)*pageSize+1 }}–{{ pageEnd() }} จาก {{ filtered().length }} รายการ</span>
+      <div class="page-nav">
+        <button class="btn btn-ghost btn-sm" (click)="prevPage()" [disabled]="page()===1">‹ ก่อนหน้า</button>
+        <span class="page-num">{{ page() }} / {{ totalPages() }}</span>
+        <button class="btn btn-ghost btn-sm" (click)="nextPage()" [disabled]="page()===totalPages()">ถัดไป ›</button>
+      </div>
+    </div>
+  }
+}
+
+<!-- ── Form overlay ───────────────────────────────────── -->
+@if (showForm()) {
+  <div class="doc-form-backdrop" (click)="cancelForm()"></div>
+  <div class="doc-form-panel">
+
+    <div class="panel-header">
+      <h2>{{ editingId ? 'แก้ไข' : 'สร้าง' }}{{ pageTitle() }}</h2>
+      <button class="btn-icon" (click)="cancelForm()" title="ปิด">✕</button>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- Source doc picker — TAX_INVOICE / BILLING_NOTE สร้างใหม่เท่านั้น -->
+      @if ((form.type === 'TAX_INVOICE' || form.type === 'BILLING_NOTE') && !editingId) {
+        <div class="source-picker-wrap">
+          <label class="label">อ้างอิงจากเอกสาร <span class="label-opt">(ไม่บังคับ)</span></label>
+          @if (selectedSourceDoc) {
+            <div class="source-selected">
+              <span class="ref-badge">{{ selectedSourceDoc.documentNumber }}</span>
+              <span class="source-cust">{{ selectedSourceDoc.customer?.name }}</span>
+              <button class="btn-icon source-clear" (click)="clearSourceDoc()" title="ล้าง">✕</button>
+            </div>
+            @if (selectedSourceDoc.type === 'QUOTATION' && form.type === 'BILLING_NOTE') {
+              <div class="remaining-bar" style="margin-top:6px">
+                <span class="remaining-label">ยอดในใบเสนอ</span>
+                <span class="remaining-total">{{ +selectedSourceDoc.total | number:'1.2-2' }}</span>
+                @if ((selectedSourceDoc.billedAmount ?? 0) > 0) {
+                  <span class="remaining-sep">|</span>
+                  <span class="remaining-label">ออกแล้ว</span>
+                  <span class="remaining-billed">{{ selectedSourceDoc.billedAmount | number:'1.2-2' }}</span>
+                  <span class="remaining-sep">|</span>
+                  <span class="remaining-label">คงเหลือ</span>
+                  <span class="remaining-left">{{ selectedSourceDoc.remainingAmount | number:'1.2-2' }}</span>
+                }
+              </div>
+            }
+          } @else {
+            <div class="source-picker-input-wrap">
+              <input class="input source-search-input" [(ngModel)]="sourcePickerSearch" name="sourceSearch"
+                placeholder="ค้นหาใบเสนอราคา / ใบวางบิล..." autocomplete="off"
+                (focus)="openSourcePicker()" (input)="openSourcePicker()">
+              @if (showSourcePicker) {
+                <div class="catalog-dropdown source-picker-dropdown">
+                  @if (filteredSourceDocs.length === 0) {
+                    <div class="source-empty">ไม่พบเอกสาร</div>
+                  }
+                  @for (doc of filteredSourceDocs; track doc.id) {
+                    <button class="catalog-item" (mousedown)="$event.preventDefault()" (click)="selectSourceDoc(doc)">
+                      <span class="ref-badge">{{ doc.documentNumber }}</span>
+                      <span class="source-item-cust">{{ doc.customer?.name }}</span>
+                      <span class="source-item-lines">{{ doc.lines?.length }} รายการ</span>
+                      <span class="source-item-amt">{{ +doc.total | number:'1.2-2' }}</span>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <div class="form-row-4">
+        <div class="field">
+          <label class="label">ลูกค้า</label>
+          <select class="select" [ngModel]="form.customerId" name="customer" (ngModelChange)="onCustomerSelectChange($event)">
+            <option value="">— เลือกลูกค้า —</option>
+            @for (c of customers(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label class="label">การคิด VAT</label>
+          <select class="select" [(ngModel)]="form.pricingType" name="pricingType" (ngModelChange)="calcTotals()">
+            <option value="EXCLUSIVE">ยังไม่รวม VAT (+7%)</option>
+            <option value="INCLUSIVE">รวม VAT แล้ว (VAT อยู่ในราคา)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="label">วันที่ออก</label>
+          <app-date-picker [(ngModel)]="form.issueDate" name="issueDate"></app-date-picker>
+        </div>
+        @if (form.type === 'TAX_INVOICE') {
+          <div class="field">
+            <label class="label">วันที่บริการ</label>
+            <app-date-picker [(ngModel)]="form.serviceDate" name="serviceDate"></app-date-picker>
+          </div>
+        }
+        @if (form.type === 'BILLING_NOTE') {
+          <div class="field">
+            <label class="label">กำหนดชำระ <span style="color:#dc2626">*</span></label>
+            <app-date-picker [(ngModel)]="form.dueDate" name="dueDate"></app-date-picker>
+          </div>
+        }
+      </div>
+
+      @if (form.type === 'QUOTATION') {
+        <div class="form-row-4" style="margin-bottom:12px">
+          <div class="field">
+            <label class="label">เรียน / Attention</label>
+            <input class="input" [(ngModel)]="form.attention" name="attention" placeholder="ชื่อหน่วยงาน">
+          </div>
+          <div class="field">
+            <label class="label">ผู้ติดต่อ / Contact</label>
+            <input class="input" [(ngModel)]="form.contactName" name="contactName" placeholder="ชื่อผู้ติดต่อ">
+          </div>
+          <div class="field">
+            <label class="label">โทร</label>
+            <input class="input" [(ngModel)]="form.contactTel" name="contactTel" placeholder="เบอร์โทร">
+          </div>
+          <div class="field">
+            <label class="label">อายุใบเสนอราคา</label>
+            <input class="input" [(ngModel)]="form.validity" name="validity" placeholder="เช่น 30 วัน">
+          </div>
+        </div>
+        <div class="form-row-4" style="margin-bottom:12px">
+          <div class="field" style="grid-column: span 2">
+            <label class="label">เงื่อนไขการชำระเงิน</label>
+            <input class="input" [(ngModel)]="form.paymentTerms" name="paymentTerms" placeholder="เช่น โอนภายใน 30 วัน หลังออกใบกำกับภาษี">
+          </div>
+        </div>
+      }
+
+      @if (periodMismatch) {
+        <div class="period-warning">
+          ⚠ วันที่ออก ({{ form.issueDate.slice(0,7) }}) และวันที่บริการ ({{ form.serviceDate.slice(0,7) }}) ต่างงวด VAT กัน — งวดในใบกำกับจะใช้งวดของวันที่บริการ
+        </div>
+      }
+
+      <div class="lines-section">
+        <div class="lines-header">
+          <h3>รายการบริการ</h3>
+          <div class="lines-actions">
+            @if (serviceItems().length > 0) {
+              <div class="catalog-picker">
+                <button class="btn btn-ghost btn-sm" type="button" (click)="toggleCatalog()">
+                  📋 เลือกจาก catalog
+                </button>
+                @if (showCatalog) {
+                  <div class="catalog-dropdown">
+                    @for (s of serviceItems(); track s.id) {
+                      <button class="catalog-item" type="button" (click)="addFromCatalog(s)">
+                        <span class="ci-name">{{ s.name }}</span>
+                        <span class="ci-price">{{ s.defaultPrice != null ? (s.defaultPrice | number:'1.2-2') : '—' }} บาท</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+            <button class="btn btn-secondary btn-sm" type="button" (click)="addLine()">+ แถวว่าง</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="lines-table">
+            <thead>
+              <tr>
+                <th style="width:36px">#</th><th>รายละเอียด</th>
+                <th style="width:80px">จำนวน</th><th style="width:80px">หน่วย</th>
+                <th style="width:110px;text-align:right">
+                  ราคา/หน่วย@if (form.pricingType === 'INCLUSIVE') { <span class="col-vat-hint">(รวม VAT)</span> }
+                </th>
+                <th style="width:110px;text-align:right">จำนวนเงิน</th>
+                <th style="width:36px"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of lines; track line.seq; let i = $index) {
+                <tr>
+                  <td style="text-align:center;color:var(--text-muted)">{{ line.seq }}</td>
+                  <td><input class="line-input" [(ngModel)]="line.description" [name]="'d'+i" placeholder="ชื่อบริการ"></td>
+                  <td><input class="line-input num" type="number" min="0" [(ngModel)]="line.quantity" [name]="'q'+i" (ngModelChange)="calcLine(line)"></td>
+                  <td><input class="line-input" [(ngModel)]="line.unit" [name]="'u'+i" placeholder="ครั้ง"></td>
+                  <td><input class="line-input num" type="number" min="0" [(ngModel)]="line.unitPrice" [name]="'p'+i" (ngModelChange)="calcLine(line)"></td>
+                  <td style="text-align:right;font-size:.875rem">{{ line.amount | number:'1.2-2' }}</td>
+                  <td style="text-align:center">
+                    <button type="button" class="btn-icon danger" (click)="removeLine(i)" [disabled]="lines.length===1">✕</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="form-footer">
+        <div class="field notes-field">
+          <label class="label">หมายเหตุ</label>
+          <textarea class="textarea" [(ngModel)]="form.notes" name="notes" rows="2" placeholder="(ไม่จำเป็น)"></textarea>
+        </div>
+        <div class="totals-block">
+          @if (form.pricingType === 'INCLUSIVE') {
+            <div class="total-row grand"><span>รวมทั้งสิ้น (รวม VAT)</span><span>{{ total | number:'1.2-2' }} บาท</span></div>
+            <div class="total-row text-muted"><span>— ยอดก่อน VAT</span><span>{{ subtotal | number:'1.2-2' }} บาท</span></div>
+            <div class="total-row text-muted"><span>— VAT 7%</span><span>{{ vatAmount | number:'1.2-2' }} บาท</span></div>
+          } @else {
+            <div class="total-row"><span>ยอดก่อน VAT</span><span>{{ subtotal | number:'1.2-2' }} บาท</span></div>
+            <div class="total-row"><span>VAT 7%</span><span>{{ vatAmount | number:'1.2-2' }} บาท</span></div>
+            <div class="total-row grand"><span>รวมทั้งสิ้น</span><span>{{ total | number:'1.2-2' }} บาท</span></div>
+          }
+        </div>
+      </div>
+
+    </div><!-- /panel-body -->
+
+    <div class="panel-footer">
+      <button class="btn btn-primary" (click)="submit()" [disabled]="saving()">
+        @if (saving()) { <span class="spinner-sm"></span> } {{ editingId ? 'บันทึกการแก้ไข' : 'สร้างเอกสาร' }}
+      </button>
+      <button class="btn btn-secondary" (click)="cancelForm()">ยกเลิก</button>
+    </div>
+
+  </div>
+}
+
+<!-- ── Detail panel ──────────────────────────────────── -->
+@if (selectedDoc(); as doc) {
+  <div class="doc-backdrop" (click)="closeDetail()"></div>
+  <aside class="doc-detail-panel">
+
+    <div class="panel-header">
+      <div>
+        <div class="panel-docnum">{{ doc.documentNumber }}</div>
+        <div class="panel-type">{{ typeLabels[doc.type] }}</div>
+      </div>
+      <div class="panel-header-right">
+        <span class="badge" [class]="statusClass[doc.status]">{{ statusLabels[doc.status] }}</span>
+        <button class="btn-icon" (click)="closeDetail()" title="ปิด">✕</button>
+      </div>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- Parties -->
+      <div class="parties-row">
+        <div>
+          <div class="party-label">ผู้ออกเอกสาร</div>
+          <div class="party-name">{{ company()?.name ?? '—' }}</div>
+          @if (company()?.taxId) { <div class="party-sub">{{ company()!.taxId }}</div> }
+        </div>
+        <div>
+          <div class="party-label">ลูกค้า</div>
+          <div class="party-name">{{ doc.customer?.name ?? '—' }}</div>
+          @if (doc.customer?.taxId) { <div class="party-sub">เลขที่: {{ doc.customer!.taxId }}</div> }
+          @if (doc.customer?.branch) { <div class="party-sub">{{ doc.customer!.branch }}</div> }
+        </div>
+      </div>
+
+      <!-- Meta -->
+      <div class="detail-meta">
+        <div class="meta-row">
+          <span class="meta-label">วันที่ออก</span>
+          <span>{{ doc.issueDate | beDate }}</span>
+        </div>
+        @if (doc.serviceDate) {
+          <div class="meta-row">
+            <span class="meta-label">วันที่บริการ</span>
+            <span>{{ doc.serviceDate | beDate }}</span>
+          </div>
+        }
+        @if (doc.vatPeriod) {
+          <div class="meta-row">
+            <span class="meta-label">งวด VAT</span>
+            <span>{{ doc.vatPeriod }}</span>
+          </div>
+        }
+        @if (doc.sourceDocument) {
+          <div class="meta-row">
+            <span class="meta-label">อ้างอิงจาก</span>
+            <span class="ref-badge">{{ doc.sourceDocument.documentNumber }}</span>
+          </div>
+        }
+        @if (doc.dueDate) {
+          <div class="meta-row">
+            <span class="meta-label">กำหนดชำระ</span>
+            <span class="due-inline" [class]="'due-'+(dueStatus(doc.dueDate) ?? 'ok')">
+              {{ doc.dueDate | beDate }}
+              @if (dueLabel(doc.dueDate)) { · {{ dueLabel(doc.dueDate) }} }
+            </span>
+          </div>
+        }
+        @if (doc.attention) {
+          <div class="meta-row"><span class="meta-label">เรียน</span><span>{{ doc.attention }}</span></div>
+        }
+        @if (doc.validity) {
+          <div class="meta-row"><span class="meta-label">อายุใบเสนอราคา</span><span>{{ doc.validity }}</span></div>
+        }
+        @if (doc.paymentTerms) {
+          <div class="meta-row"><span class="meta-label">เงื่อนไขชำระ</span><span>{{ doc.paymentTerms }}</span></div>
+        }
+      </div>
+
+      <!-- Bank info -->
+      @if ((doc.type === 'TAX_INVOICE' || doc.type === 'BILLING_NOTE') && doc.status === 'ISSUED' && company()?.bankAccountNumber) {
+        <div class="bank-info-box">
+          <div class="bank-info-title">ข้อมูลการโอนเงิน</div>
+          @if (company()?.bankName) {
+            <div class="bank-info-row">
+              <span class="bank-info-label">ธนาคาร</span>
+              <span>{{ company()!.bankName }}{{ company()?.bankBranch ? ' สาขา ' + company()!.bankBranch : '' }}</span>
+            </div>
+          }
+          <div class="bank-info-row">
+            <span class="bank-info-label">เลขบัญชี</span>
+            <span class="bank-acct">{{ company()!.bankAccountNumber }}</span>
+          </div>
+          @if (company()?.bankAccountName) {
+            <div class="bank-info-row">
+              <span class="bank-info-label">ชื่อบัญชี</span>
+              <span>{{ company()!.bankAccountName }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Lines -->
+      <table class="detail-lines">
+        <thead>
+          <tr>
+            <th>#</th><th style="width:100%">รายการ</th>
+            <th style="text-align:right">จำนวน</th>
+            <th style="text-align:right;white-space:nowrap">ราคา/หน่วย</th>
+            <th style="text-align:right;white-space:nowrap">จำนวนเงิน</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of doc.lines; track line.seq) {
+            <tr>
+              <td style="color:var(--text-muted)">{{ line.seq }}</td>
+              <td>{{ line.description }}</td>
+              <td style="text-align:right">{{ +line.quantity | number:'1.0-2' }} {{ line.unit }}</td>
+              <td style="text-align:right">{{ +line.unitPrice | number:'1.2-2' }}</td>
+              <td style="text-align:right">{{ +line.amount | number:'1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <!-- Totals -->
+      <div class="detail-totals">
+        <div class="total-row"><span>ยอดก่อน VAT</span><span>{{ +doc.subtotal | number:'1.2-2' }} บาท</span></div>
+        <div class="total-row"><span>VAT 7%</span><span>{{ +doc.vatAmount | number:'1.2-2' }} บาท</span></div>
+        <div class="total-row grand"><span>รวมทั้งสิ้น</span><span>{{ +doc.total | number:'1.2-2' }} บาท</span></div>
+        @if (doc.status === 'PAID' && doc.whtAmount) {
+          <div class="total-row wht-row"><span>หัก ณ ที่จ่าย {{ doc.whtRate }}%</span><span>−{{ doc.whtAmount | number:'1.2-2' }} บาท</span></div>
+          <div class="total-row net-row"><span>ยอดสุทธิที่รับ</span><span>{{ (+doc.total - doc.whtAmount) | number:'1.2-2' }} บาท</span></div>
+        }
+      </div>
+
+      <!-- Notes -->
+      @if (doc.notes) {
+        <div class="detail-notes">หมายเหตุ: {{ doc.notes }}</div>
+      }
+
+      <!-- Payment info (PAID) -->
+      @if (doc.status === 'PAID') {
+        <div class="payment-info">
+          <div class="payment-title">ชำระเงินแล้ว</div>
+          <div class="meta-row"><span class="meta-label">วันที่ชำระ</span><span>{{ doc.paymentDate | beDate }}</span></div>
+          <div class="meta-row"><span class="meta-label">วิธีชำระ</span><span>{{ payMethodLabels[doc.paymentMethod ?? ''] ?? doc.paymentMethod }}</span></div>
+          @if (+(doc.whtAmount ?? 0) > 0) {
+            <div class="meta-row wht-doc-row">
+              <span class="meta-label">เลข 50 ทวิ</span>
+              @if (!editingWhtDoc) {
+                @if (doc.whtDocNumber) {
+                  <span class="wht-doc-value">{{ doc.whtDocNumber }}</span>
+                  <button class="btn-inline-edit" (click)="startEditWhtDoc()" title="แก้ไข">✎</button>
+                } @else {
+                  <span class="wht-doc-missing">ยังไม่บันทึก</span>
+                  <button class="btn btn-warning btn-xs" (click)="startEditWhtDoc()">+ บันทึก</button>
+                }
+              } @else {
+                <input class="input wht-doc-input"
+                  [value]="whtDocInput"
+                  (input)="whtDocInput = $any($event.target).value"
+                  placeholder="เช่น 50/2567/00001"
+                  (keydown.enter)="saveWhtDoc(doc.id)"
+                  (keydown.escape)="cancelEditWhtDoc()">
+                <button class="btn btn-primary btn-xs" (click)="saveWhtDoc(doc.id)" [disabled]="savingWhtDoc">บันทึก</button>
+                <button class="btn btn-ghost btn-xs" (click)="cancelEditWhtDoc()">ยกเลิก</button>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- QUOTATION ISSUED → PO approval + BN + TAX flow -->
+      @if (doc.type === 'QUOTATION' && doc.status === 'ISSUED') {
+        <!-- PO approval section -->
+        <div class="po-section">
+          @if (doc.poNumber) {
+            <div class="po-approved">
+              <span class="po-badge">PO อนุมัติแล้ว</span>
+              <span class="po-number">{{ doc.poNumber }}</span>
+              @if (doc.poDate) { <span class="po-date">{{ doc.poDate | date:'d/M/yyyy' }}</span> }
+            </div>
+            <div class="remaining-bar">
+              <span class="remaining-label">ยอดในใบเสนอ</span>
+              <span class="remaining-total">{{ +doc.total | number:'1.2-2' }}</span>
+              @if ((doc.billedAmount ?? 0) > 0) {
+                <span class="remaining-sep">|</span>
+                <span class="remaining-label">ออกใบวางบิลแล้ว</span>
+                <span class="remaining-billed">{{ doc.billedAmount | number:'1.2-2' }}</span>
+                <span class="remaining-sep">|</span>
+                <span class="remaining-label">คงเหลือ</span>
+                <span class="remaining-left" [class.remaining-done]="(doc.remainingAmount ?? 0) <= 0">
+                  {{ doc.remainingAmount | number:'1.2-2' }}
+                </span>
+              }
+            </div>
+            @if ((doc.remainingAmount ?? +doc.total) > 0) {
+              <button class="btn btn-secondary btn-sm" style="margin-top:8px" (click)="createBillingNote(doc)">+ สร้างใบวางบิล</button>
+            }
+          } @else {
+            <div class="po-form">
+              <div class="po-form-title">บันทึก PO จากลูกค้า</div>
+              <div class="po-form-row">
+                <input class="input po-input" [(ngModel)]="poInput" placeholder="เลข PO เช่น PO-2026-001" name="poInput">
+                <input class="input po-date-input" type="date" [(ngModel)]="poDateInput" name="poDateInput">
+                <button class="btn btn-primary btn-sm" (click)="approveQT(doc.id)" [disabled]="savingPo">บันทึก PO</button>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (doc.linkedTaxInvoice) {
+          <div class="credit-note-offer" style="margin-top:8px">
+            <div class="offer-title">ออกใบกำกับภาษีแล้ว</div>
+            <div class="offer-actions">
+              <span class="ref-badge">{{ doc.linkedTaxInvoice.documentNumber }}</span>
+              <span class="badge" [class]="'badge-' + (doc.linkedTaxInvoice.status === 'PAID' ? 'green' : 'blue')">
+                {{ doc.linkedTaxInvoice.status === 'PAID' ? 'ชำระแล้ว' : 'ออกเอกสารแล้ว' }}
+              </span>
+            </div>
+          </div>
+        }
+      }
+
+      <!-- BILLING_NOTE ISSUED → ออกใบกำกับภาษี (Flow B) -->
+      @if (doc.type === 'BILLING_NOTE' && doc.status === 'ISSUED') {
+        <div class="credit-note-offer" style="margin-top:12px">
+          <div class="offer-title">ออกใบกำกับภาษีก่อนรับเงิน (ราชการ/รพ.)?</div>
+          <div class="offer-actions">
+            <button class="btn btn-secondary btn-sm" (click)="convertBillingToTaxInvoice(doc)">ออกใบกำกับภาษี (Flow B)</button>
+          </div>
+        </div>
+      }
+
+      <!-- Audit log -->
+      @if (auditLogs().length > 0) {
+        <div class="history-section">
+          <div class="history-title">ประวัติ</div>
+          @for (entry of auditLogs(); track entry.id) {
+            <div class="history-item">
+              <span class="history-action">{{ actionLabel(entry.action) }}</span>
+              <span class="history-by">โดย {{ entry.userName }}</span>
+              <span class="history-time">{{ entry.timestamp | beDate:true }}</span>
+            </div>
+          }
+        </div>
+      }
+
+    </div><!-- /panel-body -->
+
+    <div class="panel-footer">
+      @if (doc.status === 'DRAFT') {
+        <button class="btn btn-secondary btn-sm" (click)="openEdit(doc)">แก้ไข</button>
+        @if (canDirectorIssue || (canIssue && doc.type !== 'TAX_INVOICE' && doc.type !== 'QUOTATION')) {
+          <button class="btn btn-primary btn-sm" (click)="issue(doc.id)">ออกเอกสาร</button>
+        }
+        <button class="btn btn-ghost btn-sm" style="color:var(--danger)" (click)="startDelete()">ลบ</button>
+      }
+      @if (doc.status === 'ISSUED') {
+        <button class="btn btn-ghost btn-sm" (click)="viewPdf(doc.id)">ดู PDF</button>
+        <button class="btn btn-ghost btn-sm" (click)="downloadPdf(doc.id, doc.documentNumber)">↓ PDF</button>
+        @if ((doc.type === 'TAX_INVOICE' || doc.type === 'BILLING_NOTE') && !showPayForm) {
+          <button class="btn btn-primary btn-sm" (click)="openPayForm()">รับชำระ</button>
+        }
+        @if (canDirectorIssue) {
+          <button class="btn btn-ghost btn-sm" style="color:var(--danger)" (click)="startVoid()">ยกเลิกเอกสาร</button>
+        }
+      }
+      @if (doc.status === 'PAID') {
+        <button class="btn btn-ghost btn-sm" (click)="viewPdf(doc.id)">ดู PDF</button>
+        <button class="btn btn-ghost btn-sm" (click)="downloadPdf(doc.id, doc.documentNumber)">↓ PDF</button>
+        @if (canDirectorIssue) {
+          <button class="btn btn-ghost btn-sm" style="color:var(--danger)" (click)="startVoid()">ยกเลิกเอกสาร</button>
+        }
+      }
+    </div>
+
+  </aside>
+}
+
+<!-- ── Pay modal (overlay เหนือ detail panel) ─────────── -->
+@if (showPayForm) {
+  @if (selectedDoc(); as doc) {
+    <div class="pay-modal-backdrop" (click)="cancelPayForm()"></div>
+    <div class="pay-modal" role="dialog" aria-modal="true">
+      <div class="pay-modal-header">
+        <div>
+          <div class="pay-modal-title">รับชำระ</div>
+          <div class="pay-modal-sub">{{ doc.documentNumber }} · รวม {{ +doc.total | number:'1.2-2' }} บาท</div>
+        </div>
+        <button class="btn-icon" (click)="cancelPayForm()" title="ปิด">✕</button>
+      </div>
+      <div class="pay-modal-body">
+        <div class="field">
+          <label class="label">วันที่ชำระ</label>
+          <app-date-picker [(ngModel)]="payForm.paymentDate" name="payDate"></app-date-picker>
+        </div>
+        <div class="field">
+          <label class="label">วิธีชำระ</label>
+          <select class="select" [(ngModel)]="payForm.paymentMethod" name="payMethod">
+            @for (m of payMethods; track m) { <option [value]="m">{{ payMethodLabels[m] }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label class="label">หัก ณ ที่จ่าย (WHT)</label>
+          <select class="select" [(ngModel)]="payForm.whtRate" name="whtRate" (ngModelChange)="onWhtRateChange()">
+            @for (r of whtRates; track r) {
+              <option [value]="r">{{ r === 0 ? 'ไม่มี' : r + '%' }}</option>
+            }
+          </select>
+        </div>
+        @if (payForm.whtRate > 0) {
+          <div class="field">
+            <label class="label">จำนวนหัก ณ ที่จ่าย (บาท)</label>
+            <input class="input" type="number" [(ngModel)]="payForm.whtAmount" name="whtAmount">
+          </div>
+          <div class="field">
+            <label class="label">เลขที่ใบ 50 ทวิ <span class="label-hint">(ถ้ายังไม่มีกรอกทีหลังได้)</span></label>
+            <input class="input" [(ngModel)]="payForm.whtDocNumber" name="whtDocNumber" placeholder="เช่น 50/2567/00001">
+          </div>
+          <div class="net-received-box">
+            ยอดสุทธิที่รับ <strong>{{ netReceived() | number:'1.2-2' }} บาท</strong>
+            <span class="net-wht-note">(หัก WHT {{ payForm.whtAmount | number:'1.2-2' }} บาท)</span>
+          </div>
+        }
+      </div>
+      <div class="pay-modal-footer">
+        <button class="btn btn-primary" (click)="submitPay(doc.id)" [disabled]="saving()">
+          @if (saving()) { <span class="spinner-sm"></span> } ยืนยันรับชำระ
+        </button>
+        <button class="btn btn-secondary" (click)="cancelPayForm()">ยกเลิก</button>
+      </div>
+    </div>
+  }
+}
+
+<!-- ── Confirm dialogs ─────────────────────────────────── -->
+@if (confirmDelete) {
+  <app-confirm-dialog
+    confirmLabel="ลบเอกสาร"
+    confirmClass="btn-danger"
+    (confirmed)="deleteDoc(selectedDoc()!.id)"
+    (cancelled)="cancelDelete()">
+    ต้องการลบเอกสาร <strong>{{ selectedDoc()?.documentNumber }}</strong> ใช่หรือไม่?
+  </app-confirm-dialog>
+}
+
+@if (confirmVoid) {
+  <app-confirm-dialog
+    confirmLabel="ยกเลิกเอกสาร"
+    confirmClass="btn-danger"
+    (confirmed)="voidDoc(selectedDoc()!.id)"
+    (cancelled)="cancelVoid()">
+    ต้องการยกเลิกเอกสาร <strong>{{ selectedDoc()?.documentNumber }}</strong> ใช่หรือไม่?
+  </app-confirm-dialog>
+}
+
+@if (confirmChangeCustomer) {
+  <app-confirm-dialog
+    title="เปลี่ยนลูกค้า?"
+    confirmLabel="เปลี่ยนและล้างข้อมูล"
+    (confirmed)="doChangeCustomer()"
+    (cancelled)="cancelChangeCustomer()">
+    การเปลี่ยนลูกค้าจะล้างเอกสารอ้างอิงและรายการที่ดึงมา
+  </app-confirm-dialog>
+}

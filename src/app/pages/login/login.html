@@ -1,0 +1,43 @@
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="brand">
+      <div class="brand-mark">acc</div>
+      <div class="brand-name">folda</div>
+    </div>
+    <p class="brand-sub">ระบบบัญชีและเอกสาร</p>
+
+    @if (error()) {
+      <div class="alert-error">{{ error() }}</div>
+    }
+
+    <form (ngSubmit)="submit()" class="form">
+      <div class="field">
+        <label class="label" for="username">Username</label>
+        <input id="username" class="input" type="text" [(ngModel)]="username" name="username"
+          placeholder="username" autocomplete="username" [disabled]="loading()">
+      </div>
+
+      <div class="field">
+        <label class="label" for="password">Password</label>
+        <div class="input-wrap">
+          <input id="password" class="input" [type]="showPassword ? 'text' : 'password'"
+            [(ngModel)]="password" name="password" placeholder="••••••••"
+            autocomplete="current-password" [disabled]="loading()">
+          <button type="button" class="eye-btn" (click)="showPassword = !showPassword" tabindex="-1">
+            {{ showPassword ? '🙈' : '👁' }}
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit" [disabled]="loading()">
+        @if (loading()) {
+          <span class="spinner"></span> กำลังเข้าสู่ระบบ...
+        } @else {
+          เข้าสู่ระบบ
+        }
+      </button>
+    </form>
+
+
+  </div>
+</div>

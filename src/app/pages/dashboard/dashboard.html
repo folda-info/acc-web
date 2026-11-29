@@ -1,0 +1,69 @@
+<h1>ภาพรวม</h1>
+
+@if (loading()) {
+  <div class="loading-wrap"><div class="spinner-sm"></div></div>
+} @else {
+  <div class="sum-grid">
+    <div class="sum-card">
+      <div class="sum-label">ลูกค้า</div>
+      <div class="sum-value">{{ stats().customers }}</div>
+      <div class="sum-unit">บริษัท</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">เอกสารเดือนนี้</div>
+      <div class="sum-value">{{ stats().docsThisMonth }}</div>
+      <div class="sum-unit">รายการ</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">VAT Output เดือนนี้</div>
+      <div class="sum-value">{{ stats().vatOutput | number:'1.2-2' }}</div>
+      <div class="sum-unit">บาท</div>
+    </div>
+    <div class="sum-card" [class.card-alert]="stats().unpaidTotal > 0">
+      <div class="sum-label">ค้างรับชำระ</div>
+      <div class="sum-value" [class.c-warn]="stats().unpaidTotal > 0">
+        {{ stats().unpaidTotal | number:'1.2-2' }}
+      </div>
+      <div class="sum-unit">บาท</div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="recent-header">
+      <h2>เอกสารล่าสุด</h2>
+      <a routerLink="/documents/tax-invoices" class="btn btn-ghost btn-sm">ดูทั้งหมด →</a>
+    </div>
+    @if (recentDocs().length === 0) {
+      <div class="empty-state">ยังไม่มีเอกสาร</div>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>เลขที่</th>
+            <th>ลูกค้า</th>
+            <th class="col-right">ยอดรวม (บาท)</th>
+            <th>สถานะ</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of recentDocs(); track d.documentNumber) {
+            <tr>
+              <td><strong>{{ d.documentNumber }}</strong></td>
+              <td style="color:var(--text-muted)">{{ d.customer?.name ?? '—' }}</td>
+              <td class="col-right mono">{{ +d.total | number:'1.2-2' }}</td>
+              <td>
+                <span class="badge"
+                  [class.badge-gray]="d.status==='DRAFT'"
+                  [class.badge-blue]="d.status==='ISSUED'"
+                  [class.badge-green]="d.status==='PAID'"
+                  [class.badge-red]="d.status==='VOID'">
+                  {{ {DRAFT:'ร่าง',ISSUED:'ออกเอกสารแล้ว',PAID:'ชำระแล้ว',VOID:'ยกเลิก'}[d.status] ?? d.status }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}

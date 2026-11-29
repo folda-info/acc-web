@@ -1,0 +1,351 @@
+<div class="page-header">
+  <h1>บุคลากร</h1>
+  <button class="btn btn-primary" (click)="openCreate()">+ เพิ่มบุคลากร</button>
+</div>
+
+@if (loading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else {
+
+  <!-- ตาราง -->
+  <div class="section-card">
+    @if (employees().length === 0) {
+      <div class="empty-row">ยังไม่มีบุคลากร</div>
+    } @else {
+      <table class="emp-table">
+        <thead>
+          <tr>
+            <th>ชื่อ-นามสกุล</th>
+            <th>ตำแหน่ง / แผนก</th>
+            <th>ประเภท</th>
+            <th>วันเริ่มงาน</th>
+            <th>สถานะ</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of employees(); track e.id) {
+            <tr [class.inactive]="!e.isActive">
+              <td>
+                <div class="emp-name">{{ e.prefix }} {{ e.firstName }} {{ e.lastName }}</div>
+                @let eu = users().find(u => u.employeeId === e.id);
+                @if (eu) {
+                  <div class="sub-text">&#64;{{ eu.username }} &middot; {{ eu.role === 'ADMIN' ? 'Admin' : eu.role === 'DIRECTOR' ? 'กรรมการ' : 'เจ้าหน้าที่' }}</div>
+                }
+              </td>
+              <td>
+                <div>{{ e.position || '—' }}</div>
+                @if (e.department) { <div class="sub-text">{{ e.department }}</div> }
+              </td>
+              <td><span class="type-badge">{{ e.employmentType || '—' }}</span></td>
+              <td>{{ fmtDate(e.startDate) }}</td>
+              <td>
+                @if (e.isActive) {
+                  <span class="badge-active">ใช้งาน</span>
+                } @else {
+                  <span class="badge-inactive">ปิดใช้</span>
+                }
+              </td>
+              <td class="actions-cell">
+                <button class="btn btn-ghost btn-sm" (click)="openEdit(e)">แก้ไข</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <!-- Confirm dialog: ลบบัญชี -->
+  @if (confirmDeleteUser()) {
+    <app-confirm-dialog icon="🗑" title="ลบบัญชีผู้ใช้งาน" confirmLabel="ลบบัญชี"
+      [loading]="savingUser()"
+      (confirmed)="deleteUser()"
+      (cancelled)="confirmDeleteUser.set(false)">
+      บัญชีนี้จะถูกลบถาวรและไม่สามารถกู้คืนได้<br>พนักงานจะไม่สามารถเข้าสู่ระบบได้อีก
+    </app-confirm-dialog>
+  }
+
+
+<!-- Panel สร้าง/แก้ไข -->
+  @if (panelOpen()) {
+    <div class="panel-backdrop" (click)="closePanel()"></div>
+    <div class="emp-panel">
+      <div class="panel-header">
+        @if (panelView() === 'user') {
+          <h2>บัญชีผู้ใช้งาน</h2>
+        } @else {
+          <h2>{{ editId() ? 'แก้ไขบุคลากร' : 'เพิ่มบุคลากร' }}</h2>
+        }
+        <button class="btn btn-ghost btn-sm" (click)="closePanel()">✕</button>
+      </div>
+
+      <div class="panel-body">
+
+      @if (panelView() === 'form') {
+
+        <!-- ชื่อ -->
+        <div class="ep-section-title">ข้อมูลส่วนตัว</div>
+        <div class="ep-row-3">
+          <div class="co-field">
+            <label class="form-label">คำนำหน้า</label>
+            <select class="form-input" [(ngModel)]="form.prefix" name="prefix">
+              <option value="">—</option>
+              <option>นาย</option>
+              <option>นาง</option>
+              <option>นางสาว</option>
+              <option>ดร.</option>
+            </select>
+          </div>
+          <div class="co-field">
+            <label class="form-label">ชื่อ</label>
+            <input class="form-input" [(ngModel)]="form.firstName" name="firstName" placeholder="สมชาย" />
+          </div>
+          <div class="co-field">
+            <label class="form-label">นามสกุล</label>
+            <input class="form-input" [(ngModel)]="form.lastName" name="lastName" placeholder="ใจดี" />
+          </div>
+        </div>
+        <div class="ep-row-2">
+          <div class="co-field">
+            <label class="form-label">เลขบัตรประชาชน</label>
+            <input class="form-input mono" [(ngModel)]="form.nationalId" name="nationalId"
+              placeholder="0000000000000" maxlength="13" />
+          </div>
+          <div class="co-field">
+            <label class="form-label">วันเกิด</label>
+            <app-date-picker [(ngModel)]="form.birthDate" name="birthDate"></app-date-picker>
+          </div>
+        </div>
+        <div class="ep-row-2">
+          <div class="co-field">
+            <label class="form-label">เบอร์โทร</label>
+            <input class="form-input" [(ngModel)]="form.phone" name="phone" placeholder="08x-xxx-xxxx" />
+          </div>
+          <div class="co-field">
+            <label class="form-label">อีเมล</label>
+            <input class="form-input" type="email" [(ngModel)]="form.email" name="email" placeholder="name@email.com" />
+          </div>
+        </div>
+
+        <!-- ตำแหน่งงาน -->
+        <div class="ep-section-title">ตำแหน่งงาน</div>
+        <div class="ep-row-2">
+          <div class="co-field">
+            <label class="form-label">ตำแหน่ง</label>
+            <select class="form-input" [(ngModel)]="form.position" name="position">
+              <option value="">— เลือก —</option>
+              @for (p of positions; track p) { <option [value]="p">{{ p }}</option> }
+            </select>
+          </div>
+          <div class="co-field">
+            <label class="form-label">แผนก</label>
+            <select class="form-input" [(ngModel)]="form.department" name="department">
+              <option value="">— เลือก —</option>
+              @for (d of departments; track d) { <option [value]="d">{{ d }}</option> }
+            </select>
+          </div>
+        </div>
+        <div class="ep-row-2">
+          <div class="co-field">
+            <label class="form-label">ประเภทพนักงาน</label>
+            <select class="form-input" [(ngModel)]="form.employmentType" name="employmentType">
+              @for (t of employmentTypes; track t) {
+                <option [value]="t">{{ t }}</option>
+              }
+            </select>
+          </div>
+          <div class="co-field">
+            <label class="form-label">เงินเดือน / อัตรา (บาท)</label>
+            <input class="form-input" type="number" min="0"
+              [(ngModel)]="form.salary" name="salary" placeholder="0" />
+          </div>
+        </div>
+        <div class="ep-row-2">
+          <div class="co-field">
+            <label class="form-label">วันเริ่มงาน</label>
+            <app-date-picker [(ngModel)]="form.startDate" name="startDate"></app-date-picker>
+          </div>
+          <div class="co-field">
+            <label class="form-label">วันสิ้นสุดสัญญา <span class="form-label-hint">(ถ้ามี)</span></label>
+            <app-date-picker [(ngModel)]="form.endDate" name="endDate"></app-date-picker>
+          </div>
+        </div>
+
+        <!-- บัญชีธนาคาร -->
+        <div class="ep-section-title">บัญชีธนาคาร</div>
+        <div class="ep-row-2">
+          <div class="co-field">
+            <label class="form-label">ธนาคาร</label>
+            <select class="form-input" [(ngModel)]="form.bankName" name="bankName">
+              <option value="">— เลือก —</option>
+              @for (b of banks; track b) { <option [value]="b">{{ b }}</option> }
+            </select>
+          </div>
+          <div class="co-field">
+            <label class="form-label">เลขบัญชี</label>
+            <input class="form-input mono" [(ngModel)]="form.bankAccount" name="bankAccount" placeholder="xxx-x-xxxxx-x" />
+          </div>
+        </div>
+
+        <!-- ที่อยู่ -->
+        <div class="ep-section-title">ที่อยู่</div>
+        <div class="co-field">
+          <label class="form-label">บ้านเลขที่ / ถนน</label>
+          <input class="form-input" [(ngModel)]="form.addressLine" name="addressLine"
+            placeholder="123/4 ถนน..." />
+        </div>
+        <app-thai-address
+          [province]="form.province ?? ''"
+          [district]="form.district ?? ''"
+          [subDistrict]="form.subDistrict ?? ''"
+          [zipCode]="form.zipCode ?? ''"
+          (provinceChange)="form.province = $event"
+          (districtChange)="form.district = $event"
+          (subDistrictChange)="form.subDistrict = $event"
+          (zipCodeChange)="form.zipCode = $event"
+        />
+
+        <!-- สถานะ (แสดงเมื่อแก้ไขเท่านั้น) -->
+        @if (editId()) {
+          <div class="ep-section-title">สถานะ</div>
+          <div class="co-field">
+            <label class="form-label">สถานะพนักงาน</label>
+            <select class="form-input" [(ngModel)]="form.isActive" name="isActive">
+              <option [ngValue]="true">ใช้งาน</option>
+              <option [ngValue]="false">ปิดใช้</option>
+            </select>
+          </div>
+        }
+
+        <!-- ลายเซ็น (แสดงเมื่อแก้ไขเท่านั้น) -->
+        @if (editId()) {
+          @let emp = currentEmployee();
+          <div class="ep-section-title">ลายเซ็นอิเล็กทรอนิกส์</div>
+          @if (emp?.signatureImage) {
+            <div class="sig-preview">
+              <img [src]="emp!.signatureImage" alt="ลายเซ็น" class="sig-img" />
+            </div>
+            <div class="sig-actions">
+              <label class="btn btn-secondary btn-sm" [class.disabled]="savingSignature()">
+                @if (savingSignature()) { <span class="spinner-sm"></span> } เปลี่ยนลายเซ็น
+                <input type="file" accept="image/*" (change)="onSignatureFile($event)" style="display:none" [disabled]="savingSignature()" />
+              </label>
+              <button class="btn btn-ghost btn-sm danger-text" (click)="deleteSignature()" [disabled]="savingSignature()">ลบลายเซ็น</button>
+            </div>
+          } @else {
+            <div class="no-user-row">
+              <span class="sub-text">ยังไม่มีลายเซ็น — PNG/JPG ไม่เกิน 500KB</span>
+              <label class="btn btn-ghost btn-sm" [class.disabled]="savingSignature()">
+                @if (savingSignature()) { <span class="spinner-sm"></span> } อัปโหลด
+                <input type="file" accept="image/*" (change)="onSignatureFile($event)" style="display:none" [disabled]="savingSignature()" />
+              </label>
+            </div>
+          }
+        }
+
+      } @else {
+
+        <!-- view: บัญชีผู้ใช้งาน -->
+        @if (linkedUser()) {
+          @let u = linkedUser()!;
+          <div class="user-view-card">
+            <div class="user-view-avatar">{{ u.username.charAt(0).toUpperCase() }}</div>
+            <div>
+              <div class="user-view-name">&#64;{{ u.username }}</div>
+              <div class="user-view-role-badge">{{ u.role === 'ADMIN' ? 'Admin' : u.role === 'DIRECTOR' ? 'กรรมการ' : 'เจ้าหน้าที่' }}</div>
+            </div>
+          </div>
+          <div class="co-field">
+            <label class="form-label">สิทธิ์</label>
+            <select class="form-input" [value]="pendingRole()"
+              (change)="pendingRole.set($any($event.target).value)">
+              <option value="STAFF">เจ้าหน้าที่</option>
+              <option value="DIRECTOR">กรรมการ</option>
+              <option value="ADMIN">Admin</option>
+            </select>
+          </div>
+          <div class="ep-section-title">เปลี่ยนรหัสผ่าน <span class="form-label-hint">(เว้นว่างถ้าไม่เปลี่ยน)</span></div>
+          <div class="ep-row-2">
+            <div class="co-field">
+              <label class="form-label">รหัสผ่านใหม่</label>
+              <input class="form-input" type="password" [(ngModel)]="newPass" name="newPass"
+                placeholder="อย่างน้อย 8 ตัวอักษร" autocomplete="new-password" />
+            </div>
+            <div class="co-field">
+              <label class="form-label">ยืนยันรหัสผ่านใหม่</label>
+              <input class="form-input" type="password" [(ngModel)]="confirmNewPass" name="confirmNewPass"
+                placeholder="กรอกอีกครั้ง" autocomplete="new-password" />
+            </div>
+          </div>
+          <div class="user-view-delete">
+            <button class="btn btn-ghost btn-sm danger-text" (click)="confirmDeleteUser.set(true)">ลบบัญชีนี้</button>
+          </div>
+        } @else {
+          @if (showUserCreate()) {
+            <div class="co-field">
+              <label class="form-label">Username</label>
+              <input class="form-input" [(ngModel)]="userForm.username" name="u_username" autocomplete="off" />
+              @if (userForm.username && hasThai(userForm.username)) {
+                <span class="field-hint field-hint-warn">ใช้ได้เฉพาะ a-z, 0-9, . _ -</span>
+              }
+            </div>
+            <div class="ep-row-2">
+              <div class="co-field">
+                <label class="form-label">รหัสผ่าน</label>
+                <input class="form-input" type="password" [(ngModel)]="userForm.password" name="u_password"
+                  placeholder="อย่างน้อย 8 ตัวอักษร" />
+              </div>
+              <div class="co-field">
+                <label class="form-label">ยืนยันรหัสผ่าน</label>
+                <input class="form-input" type="password" [(ngModel)]="userForm.confirmPassword" name="u_confirmPassword"
+                  placeholder="กรอกอีกครั้ง" />
+              </div>
+            </div>
+            <div class="co-field">
+              <label class="form-label">สิทธิ์</label>
+              <select class="form-input" [(ngModel)]="userForm.role" name="u_role">
+                <option value="STAFF">เจ้าหน้าที่</option>
+                <option value="DIRECTOR">กรรมการ</option>
+                <option value="ADMIN">Admin</option>
+              </select>
+            </div>
+          } @else {
+            <div class="no-user-row">
+              <span class="sub-text">ยังไม่มีบัญชีผู้ใช้งาน</span>
+              <button class="btn btn-ghost btn-sm" (click)="startUserCreate()">+ สร้างบัญชี</button>
+            </div>
+          }
+        }
+
+      }
+
+      </div>
+
+      <div class="panel-footer">
+        @if (panelView() === 'user') {
+          <div style="flex:1"></div>
+          @if (linkedUser()) {
+            <button class="btn btn-primary" (click)="saveUser()" [disabled]="savingUser()">
+              {{ savingUser() ? 'กำลังบันทึก...' : 'บันทึก' }}
+            </button>
+          } @else if (showUserCreate()) {
+            <button class="btn btn-primary" (click)="createUserForEmployee()" [disabled]="savingUser()">
+              {{ savingUser() ? 'กำลังสร้าง...' : 'สร้างบัญชี' }}
+            </button>
+          }
+          <button class="btn btn-secondary" (click)="panelView.set('form'); showUserCreate.set(false)">ยกเลิก</button>
+        } @else {
+          @if (editId()) {
+            <button class="btn btn-ghost" (click)="openUserView()">จัดการบัญชี</button>
+          }
+          <div style="flex:1"></div>
+          <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+            {{ saving() ? 'กำลังบันทึก...' : 'บันทึก' }}
+          </button>
+          <button class="btn btn-secondary" (click)="closePanel()">ยกเลิก</button>
+        }
+      </div>
+    </div>
+  }
+}

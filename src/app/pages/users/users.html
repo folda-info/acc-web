@@ -1,0 +1,114 @@
+<div class="page-header">
+  <h1>ผู้ใช้งาน</h1>
+  <button class="btn btn-primary" (click)="openCreate()">+ เพิ่มผู้ใช้</button>
+</div>
+
+@if (loading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else {
+
+  <div class="section-card">
+    @if (users().length === 0) {
+      <div class="empty-row">ยังไม่มีผู้ใช้งาน</div>
+    } @else {
+      <table class="usr-table">
+        <thead>
+          <tr>
+            <th>ชื่อ-สกุล</th>
+            <th>Username</th>
+            <th>สิทธิ์</th>
+            <th>ลายเซ็น</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of users(); track u.id) {
+            <tr>
+              <td><span class="usr-name">{{ u.name }}</span></td>
+              <td><span class="usr-username">&#64;{{ u.username }}</span></td>
+              <td><span class="badge" [ngClass]="roleClass(u.role)">{{ roleLabels[u.role] ?? u.role }}</span></td>
+              <td>
+                @if (u.signatureImage) {
+                  <span class="sig-dot">✓</span>
+                } @else {
+                  <span class="no-sig">—</span>
+                }
+              </td>
+              <td class="actions-cell">
+                <button class="btn btn-ghost btn-sm" (click)="openEdit(u)">แก้ไข</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <!-- Confirm dialog: ลบผู้ใช้ -->
+  @if (confirmDeleteId()) {
+    <app-confirm-dialog icon="🗑" title="ลบผู้ใช้งาน?" confirmLabel="ลบผู้ใช้"
+      (confirmed)="deleteUser()"
+      (cancelled)="confirmDeleteId.set(null)">
+      บัญชีนี้จะถูกลบถาวร ไม่สามารถกู้คืนได้
+    </app-confirm-dialog>
+  }
+
+  <!-- Panel สร้าง/แก้ไข -->
+  @if (panelOpen()) {
+    <div class="panel-backdrop" (click)="closePanel()"></div>
+    <div class="usr-panel">
+      <div class="panel-header">
+        <h2>{{ editId() ? 'แก้ไขผู้ใช้' : 'เพิ่มผู้ใช้' }}</h2>
+        <button class="btn btn-ghost btn-sm" (click)="closePanel()">✕</button>
+      </div>
+
+      <div class="panel-body">
+        <div class="up-section-title">ข้อมูลบัญชี</div>
+        <div class="co-field">
+          <label class="form-label">ชื่อ-สกุล <span class="form-label-required">*</span></label>
+          <input class="form-input" [(ngModel)]="form.name" name="name" placeholder="สมชาย ใจดี" />
+        </div>
+        <div class="co-field">
+          <label class="form-label">Username <span class="form-label-required">*</span></label>
+          <input class="form-input" [(ngModel)]="form.username" name="username"
+            [readonly]="!!editId()" [class.readonly]="!!editId()"
+            placeholder="somchai" autocomplete="off" />
+        </div>
+        <div class="co-field">
+          <label class="form-label">
+            รหัสผ่าน
+            @if (editId()) { <span class="form-label-hint">(เว้นว่างถ้าไม่เปลี่ยน)</span> }
+            @else { <span class="form-label-required">*</span> }
+          </label>
+          <input class="form-input" type="password" [(ngModel)]="form.password" name="password"
+            [placeholder]="editId() ? 'อย่างน้อย 8 ตัวอักษร' : 'อย่างน้อย 8 ตัวอักษร'"
+            autocomplete="new-password" />
+        </div>
+
+        <div class="up-section-title">สิทธิ์</div>
+        <div class="role-options">
+          @for (r of roles; track r) {
+            <label class="role-option" [class.selected]="form.role === r">
+              <input type="radio" [(ngModel)]="form.role" [value]="r" name="role">
+              {{ roleLabels[r] }}
+            </label>
+          }
+        </div>
+
+        @if (editId()) {
+          <div class="usr-delete-row">
+            <button class="btn btn-ghost btn-sm danger-text"
+              (click)="confirmDeleteId.set(editId())">ลบผู้ใช้นี้</button>
+          </div>
+        }
+      </div>
+
+      <div class="panel-footer">
+        <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+          @if (saving()) { <span class="spinner-sm"></span> } บันทึก
+        </button>
+        <button class="btn btn-secondary" (click)="closePanel()">ยกเลิก</button>
+      </div>
+    </div>
+  }
+}

@@ -1,0 +1,104 @@
+.import-guide {
+  h3 { margin: 0 0 10px; font-size: 0.95rem; }
+  p  { margin: 0 0 8px; font-size: 0.875rem; color: var(--text-secondary); }
+  .csv-sample {
+    display: block;
+    background: #f1f5f9;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    margin-bottom: 10px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .guide-list {
+    margin: 0 0 10px 16px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    li { margin-bottom: 3px; }
+  }
+  .guide-note {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-style: italic;
+  }
+}
+
+.import-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 24px;
+  .upload-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 32px 48px;
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    transition: border-color 0.15s;
+    &:hover { border-color: var(--brand); }
+  }
+  .upload-icon { font-size: 2rem; }
+  .upload-text { font-size: 0.95rem; color: var(--brand); font-weight: 500; }
+  .upload-input { display: none; }
+  .parse-error {
+    margin-top: 16px;
+    color: #dc2626;
+    font-size: 0.875rem;
+  }
+}
+
+.import-summary {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: 0.875rem;
+  .summary-ok  { color: #16a34a; }
+  .summary-err { color: #d97706; }
+}
+
+.import-table {
+  .num-col { text-align: right; white-space: nowrap; }
+  .desc-col { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mono { font-family: monospace; font-size: 0.85rem; }
+  .type-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    &.income  { background: #dcfce7; color: #15803d; }
+    &.expense { background: #fee2e2; color: #b91c1c; }
+  }
+  .ok-badge  { font-size: 0.8rem; color: #16a34a; }
+  .err-badge { font-size: 0.8rem; color: #dc2626; cursor: help; }
+  tr.row-error td { background: #fff7f7; }
+}
+
+.import-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.import-result {
+  .result-row {
+    font-size: 0.95rem;
+    padding: 8px 0;
+    &.success { color: #16a34a; }
+    &.warn    { color: #d97706; }
+  }
+  .result-error {
+    font-size: 0.8rem;
+    color: #dc2626;
+    padding: 2px 0 2px 16px;
+  }
+  .result-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+}

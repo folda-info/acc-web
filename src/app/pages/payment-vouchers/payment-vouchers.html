@@ -1,0 +1,60 @@
+<div class="page-header">
+  <h1>ใบสำคัญจ่าย (PV)</h1>
+  <a class="btn btn-primary" [routerLink]="['/payment-vouchers/new']">+ สร้าง PV</a>
+</div>
+
+<div class="toolbar">
+  <input class="input" [(ngModel)]="search" placeholder="ค้นหา PV / ผู้รับเงิน..." style="max-width:260px">
+  <select class="select" [(ngModel)]="filterStatus" style="width:140px">
+    <option value="">ทุกสถานะ</option>
+    <option value="DRAFT">ร่าง</option>
+    <option value="PAID">จ่ายแล้ว</option>
+    <option value="VOID">ยกเลิกการจ่าย</option>
+  </select>
+</div>
+
+@if (loading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else {
+  <div class="section-card">
+    @if (filtered.length === 0) {
+      <div class="empty-row">ไม่มีข้อมูล</div>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>เลขที่ PV</th>
+            <th>วันที่จ่าย</th>
+            <th>ผู้รับเงิน</th>
+            <th class="num-col">จำนวน</th>
+            <th class="num-col">หัก ณ ที่จ่าย</th>
+            <th class="num-col">ยอดจ่ายจริง</th>
+            <th>วิธีจ่าย</th>
+            <th>สถานะ</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (pv of filtered; track pv.id) {
+            <tr class="clickable-row" [routerLink]="['/payment-vouchers', pv.id, 'edit']">
+              <td class="mono-text pv-num">{{ pv.pvNumber }}</td>
+              <td>{{ fmtDate(pv.paymentDate) }}</td>
+              <td>
+                <div class="item-name">{{ pv.payeeName }}</div>
+                @if (pv.payeeTaxId) { <div class="sub-text">{{ pv.payeeTaxId }}</div> }
+              </td>
+              <td class="num-text">{{ fmtMoney(pv.amount) }}</td>
+              <td class="num-text">{{ pv.whtAmount ? fmtMoney(+pv.whtAmount) : '—' }}</td>
+              <td class="num-text bold-text">{{ fmtMoney(pv.netAmount) }}</td>
+              <td>{{ methodLabel(pv.paymentMethod) }}</td>
+              <td>
+                <span class="badge" [ngClass]="badgeClass(pv.status)">
+                  {{ statusLabel(pv.status) }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}

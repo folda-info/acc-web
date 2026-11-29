@@ -1,0 +1,150 @@
+<div class="page-header">
+  <h1>รายการบริการ</h1>
+  <button class="btn btn-primary" (click)="openAdd()">+ เพิ่มรายการ</button>
+</div>
+
+@if (loading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else {
+
+  <div class="section-card">
+    @if (items().length === 0) {
+      <div class="si-empty">ยังไม่มีรายการบริการ — กดเพิ่มรายการเพื่อเริ่มต้น</div>
+    } @else {
+      <table class="si-table">
+        <thead>
+          <tr>
+            <th class="col-code">รหัส</th>
+            <th class="col-name">ชื่อบริการ</th>
+            <th class="col-unit">หน่วย</th>
+            <th class="col-price">ราคาตั้งต้น</th>
+            <th class="col-vat">VAT</th>
+            <th class="col-status">สถานะ</th>
+            <th class="col-actions"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.id) {
+            <tr [class.si-inactive]="!item.isActive">
+              <td class="col-code text-mono">{{ item.code || '—' }}</td>
+              <td class="col-name">
+                <span class="si-name">{{ item.name }}</span>
+                @if (item.description) {
+                  <span class="si-desc">{{ item.description }}</span>
+                }
+              </td>
+              <td class="col-unit">{{ item.unit || '—' }}</td>
+              <td class="col-price text-right">
+                {{ item.defaultPrice != null ? (item.defaultPrice | number:'1.2-2') : '—' }}
+              </td>
+              <td class="col-vat">
+                <span class="vat-badge" [class.vat-yes]="item.vatType === 'VAT7'">
+                  {{ vatLabel(item.vatType) }}
+                </span>
+              </td>
+              <td class="col-status">
+                <span class="status-pill" [class.active]="item.isActive">
+                  {{ item.isActive ? 'ใช้งาน' : 'ปิด' }}
+                </span>
+              </td>
+              <td class="col-actions">
+                <button class="btn btn-ghost btn-sm" (click)="openEdit(item)">แก้ไข</button>
+                <button class="btn btn-ghost btn-sm" (click)="toggleActive(item)">
+                  {{ item.isActive ? 'ปิดใช้' : 'เปิดใช้' }}
+                </button>
+                <button class="btn btn-ghost btn-sm danger-text" (click)="askDelete(item.id)">ลบ</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+}
+
+<!-- Edit Panel -->
+@if (panelOpen()) {
+  <div class="overlay-backdrop" (click)="closePanel()"></div>
+  <div class="overlay-panel">
+    <div class="panel-header">
+      <h2>{{ editId() ? 'แก้ไขบริการ' : 'เพิ่มบริการใหม่' }}</h2>
+      <button class="panel-close" (click)="closePanel()">✕</button>
+    </div>
+    <div class="panel-body">
+
+      <div class="form-row-2">
+        <div>
+          <label class="form-label">รหัส (Code)</label>
+          <input class="form-input" [(ngModel)]="form.code" placeholder="SV001" />
+        </div>
+        <div>
+          <label class="form-label">หน่วย</label>
+          <input class="form-input" [(ngModel)]="form.unit" placeholder="เช่น งาน, ชั่วโมง, เดือน" />
+        </div>
+      </div>
+
+      <div>
+        <label class="form-label">ชื่อบริการ <span class="required">*</span></label>
+        <input class="form-input" [(ngModel)]="form.name" placeholder="เช่น บริการออกแบบ, ค่าที่ปรึกษา" />
+      </div>
+
+      <div>
+        <label class="form-label">คำอธิบายเพิ่มเติม</label>
+        <textarea class="form-input" [(ngModel)]="form.description" rows="2"
+          placeholder="รายละเอียดสั้นๆ (แสดงใต้ชื่อในตาราง)"></textarea>
+      </div>
+
+      <div class="form-row-2">
+        <div>
+          <label class="form-label">ราคาตั้งต้น (บาท)</label>
+          <input class="form-input" type="number" [(ngModel)]="form.defaultPrice"
+            placeholder="0.00" min="0" step="0.01" />
+        </div>
+        <div>
+          <label class="form-label">ประเภท VAT</label>
+          <select class="form-input" [(ngModel)]="form.vatType">
+            <option value="VAT7">มี VAT 7%</option>
+            <option value="NOVAT">ไม่มี VAT</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div>
+          <label class="form-label">ลำดับแสดง</label>
+          <input class="form-input" type="number" [(ngModel)]="form.sortOrder" min="0" />
+        </div>
+        <div class="si-active-toggle">
+          <label class="form-label">สถานะ</label>
+          <label class="toggle-switch">
+            <input type="checkbox" [(ngModel)]="form.isActive" />
+            <span class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </span>
+            <span class="toggle-label">{{ form.isActive ? 'ใช้งาน' : 'ปิดใช้' }}</span>
+          </label>
+        </div>
+      </div>
+
+    </div>
+    <div class="panel-footer">
+      <button class="btn btn-ghost" (click)="closePanel()">ยกเลิก</button>
+      <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+        {{ saving() ? 'กำลังบันทึก...' : 'บันทึก' }}
+      </button>
+    </div>
+  </div>
+}
+
+<!-- Confirm Delete -->
+@if (confirmDeleteId()) {
+  <app-confirm-dialog
+    title="ลบรายการบริการ"
+    confirmLabel="ลบ"
+    confirmClass="btn-danger"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()">
+    ต้องการลบ "{{ confirmDeleteItem?.name }}" ออกจากระบบ?
+  </app-confirm-dialog>
+}

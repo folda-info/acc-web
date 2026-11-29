@@ -1,0 +1,41 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './guards/auth.guard';
+
+export const routes: Routes = [
+  { path: 'login', loadComponent: () => import('./pages/login/login').then(m => m.Login) },
+  { path: 'setup', loadComponent: () => import('./pages/setup/setup').then(m => m.Setup) },
+  {
+    path: '',
+    loadComponent: () => import('./shell/shell').then(m => m.ShellComponent),
+    canActivate: [authGuard],
+    children: [
+      { path: '',          redirectTo: 'dashboard', pathMatch: 'full' },
+      { path: 'dashboard', loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.Dashboard) },
+      { path: 'customers', loadComponent: () => import('./pages/customers/customers').then(m => m.Customers) },
+      { path: 'documents', redirectTo: '/documents/tax-invoices', pathMatch: 'full' },
+      { path: 'documents/tax-invoices',    loadComponent: () => import('./pages/documents/documents').then(m => m.Documents), data: { docType: 'TAX_INVOICE' } },
+      { path: 'documents/quotations',      loadComponent: () => import('./pages/documents/documents').then(m => m.Documents), data: { docType: 'QUOTATION' } },
+      { path: 'documents/receipts',        loadComponent: () => import('./pages/documents/documents').then(m => m.Documents), data: { docType: 'RECEIPT' } },
+      { path: 'documents/billing-notes',   loadComponent: () => import('./pages/documents/documents').then(m => m.Documents), data: { docType: 'BILLING_NOTE' } },
+      { path: 'documents/wht',          loadComponent: () => import('./pages/wht/wht').then(m => m.Wht) },
+      { path: 'vat',       loadComponent: () => import('./pages/vat/vat').then(m => m.Vat) },
+      { path: 'profile',   loadComponent: () => import('./pages/profile/profile').then(m => m.Profile) },
+      { path: 'users',            loadComponent: () => import('./pages/users/users').then(m => m.Users) },
+      { path: 'settings/company',    loadComponent: () => import('./pages/company/company').then(m => m.CompanySettings) },
+      { path: 'employees', loadComponent: () => import('./pages/employees/employees').then(m => m.EmployeesPage) },
+      { path: 'settings/lookups',   loadComponent: () => import('./pages/lookups/lookups').then(m => m.LookupsPage) },
+      { path: 'settings/services',  loadComponent: () => import('./pages/serviceitems/serviceitems').then(m => m.ServiceItemsPage) },
+      { path: 'cashflow',           loadComponent: () => import('./pages/cashflow/cashflow').then(m => m.Cashflow) },
+      { path: 'cashflow/wht',           loadComponent: () => import('./pages/cashflow/wht-report').then(m => m.WhtReport) },
+      { path: 'cashflow/wht-received', loadComponent: () => import('./pages/cashflow/wht-received').then(m => m.WhtReceived) },
+      { path: 'cashflow/pnl',      loadComponent: () => import('./pages/cashflow/pnl').then(m => m.Pnl) },
+      { path: 'cashflow/import',   loadComponent: () => import('./pages/cashflow/import').then(m => m.ImportPage) },
+      { path: 'contracts',         loadComponent: () => import('./pages/contracts/contracts').then(m => m.ContractsPage) },
+      { path: 'payees',            loadComponent: () => import('./pages/payees/payees').then(m => m.PayeesPage) },
+      { path: 'payment-vouchers',          loadComponent: () => import('./pages/payment-vouchers/payment-vouchers').then(m => m.PaymentVouchersPage) },
+      { path: 'payment-vouchers/new',      loadComponent: () => import('./pages/payment-vouchers/payment-voucher-form/payment-voucher-form').then(m => m.PaymentVoucherFormPage) },
+      { path: 'payment-vouchers/:id/edit', loadComponent: () => import('./pages/payment-vouchers/payment-voucher-form/payment-voucher-form').then(m => m.PaymentVoucherFormPage) },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

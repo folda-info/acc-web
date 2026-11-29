@@ -1,0 +1,81 @@
+<div class="tai-grid">
+
+  <!-- จังหวัด -->
+  <div class="tai-field">
+    <label class="form-label">จังหวัด</label>
+    <div class="search-box">
+      <input class="form-input"
+        [value]="displayValue(0, province)"
+        (focus)="openDrop(0)"
+        (input)="onSearch(0, $event)"
+        placeholder="เลือกจังหวัด"
+        [disabled]="!loaded()"
+        autocomplete="off" />
+      @if (openIdx() === 0) {
+        <div class="dropdown">
+          @for (p of filteredProvinces; track p) {
+            <button (mousedown)="selectProvince(p)" [class.selected]="p === province">{{ p }}</button>
+          }
+          @if (filteredProvinces.length === 0) {
+            <div class="no-result">ไม่พบ</div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- อำเภอ/เขต -->
+  <div class="tai-field">
+    <label class="form-label">อำเภอ / เขต</label>
+    <div class="search-box">
+      <input class="form-input"
+        [value]="displayValue(1, district)"
+        (focus)="openDrop(1)"
+        (input)="onSearch(1, $event)"
+        placeholder="เลือกอำเภอ"
+        [disabled]="!province"
+        autocomplete="off" />
+      @if (openIdx() === 1) {
+        <div class="dropdown">
+          @for (d of filteredDistricts; track d) {
+            <button (mousedown)="selectDistrict(d)" [class.selected]="d === district">{{ d }}</button>
+          }
+          @if (filteredDistricts.length === 0) {
+            <div class="no-result">ไม่พบ</div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- ตำบล/แขวง -->
+  <div class="tai-field">
+    <label class="form-label">ตำบล / แขวง</label>
+    <div class="search-box">
+      <input class="form-input"
+        [value]="displayValue(2, subDistrict)"
+        (focus)="openDrop(2)"
+        (input)="onSearch(2, $event)"
+        placeholder="เลือกตำบล"
+        [disabled]="!district"
+        autocomplete="off" />
+      @if (openIdx() === 2) {
+        <div class="dropdown">
+          @for (s of filteredSubDistricts; track s) {
+            <button (mousedown)="selectSubDistrict(s)" [class.selected]="s === subDistrict">{{ s }}</button>
+          }
+          @if (filteredSubDistricts.length === 0) {
+            <div class="no-result">ไม่พบ</div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- รหัสไปรษณีย์ -->
+  <div class="tai-field">
+    <label class="form-label">รหัสไปรษณีย์</label>
+    <input class="form-input zip-readonly" [value]="zipCode" readonly placeholder="อัตโนมัติ" />
+  </div>
+
+</div>

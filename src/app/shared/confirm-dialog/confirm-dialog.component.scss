@@ -1,0 +1,53 @@
+.cd-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 600;
+}
+
+.cd-box {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 601;
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.2);
+  padding: 32px 28px 24px;
+  width: 340px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.cd-icon  { font-size: 2.2rem; line-height: 1; margin-bottom: 4px; }
+.cd-title { font-size: 1rem; font-weight: 700; color: var(--text); }
+.cd-desc  { font-size: 0.84rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 8px; }
+
+.cd-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+
+  .btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border-radius: 10px;
+  }
+}
+
+.cd-cancel {
+  background: transparent;
+  border: 1.5px solid var(--border);
+  color: var(--text-muted);
+  &:hover { background: var(--bg); color: var(--text); }
+}

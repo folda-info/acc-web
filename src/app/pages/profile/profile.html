@@ -1,0 +1,19 @@
+<div class="page-header">
+  <h1>โปรไฟล์</h1>
+</div>
+
+@if (auth.user(); as u) {
+  <div class="section-card" style="max-width:420px">
+    <div class="info-row"><span class="info-label">Username</span><span class="info-val username">{{ u.username }}</span></div>
+    <div class="info-row">
+      <span class="info-label">ชื่อ</span><span class="info-val">{{ u.name }}</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">สิทธิ์</span>
+      <span class="badge" [class.badge-blue]="u.role==='DIRECTOR'" [class.badge-green]="u.role==='ADMIN'" [class.badge-gray]="u.role==='STAFF'">
+        {{ roleLabel }}
+      </span>
+    </div>
+    <p class="hint" style="margin-top:14px">ลายเซ็นและข้อมูลส่วนตัวแก้ไขได้ที่หน้า <a routerLink="/employees">บุคลากร</a></p>
+  </div>
+}

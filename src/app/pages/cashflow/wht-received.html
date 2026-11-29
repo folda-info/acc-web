@@ -1,0 +1,100 @@
+<div class="page-header">
+  <h1>50 ทวิ รับ — WHT ที่ถูกหัก</h1>
+  <p class="page-subtitle">ใบกำกับภาษีที่ลูกค้าหักภาษี ณ ที่จ่ายเมื่อชำระเงินให้บริษัท</p>
+</div>
+
+<div class="toolbar">
+  <div class="year-tabs">
+    @for (y of years; track y) {
+      <button class="tab-btn" [class.active]="selectedYear() === y"
+              (click)="selectedYear.set(y); load()">{{ y }}</button>
+    }
+  </div>
+  @if (docs().length > 0) {
+    <button class="btn btn-secondary" (click)="exportCsv()">⬇ Export CSV</button>
+  }
+</div>
+
+@if (loading()) {
+  <div class="loading-wrap"><div class="spinner-sm"></div></div>
+} @else if (docs().length === 0) {
+  <div class="empty-state">
+    <div class="empty-icon">📄</div>
+    <div class="empty-title">ไม่มีข้อมูล 50 ทวิ รับ ในปี {{ selectedYear() }}</div>
+    <div class="empty-hint">จะมีข้อมูลเมื่อบันทึก "รับชำระ" บน TAX INVOICE และระบุอัตรา WHT</div>
+  </div>
+} @else {
+  <div class="summary-cards">
+    <div class="stat-card">
+      <div class="stat-label">ใบกำกับภาษีทั้งหมด</div>
+      <div class="stat-value">{{ docs().length }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">มูลค่าฐานภาษีรวม</div>
+      <div class="stat-value">{{ totalBase | number:'1.2-2' }}</div>
+      <div class="stat-unit">บาท</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">ภาษีถูกหักรวม</div>
+      <div class="stat-value blue">{{ totalWht | number:'1.2-2' }}</div>
+      <div class="stat-unit">บาท</div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>เลขที่ใบกำกับภาษี</th>
+            <th>วันที่รับชำระ</th>
+            <th>ลูกค้า</th>
+            <th>เลขผู้เสียภาษี</th>
+            <th class="col-right">มูลค่าฐานภาษี</th>
+            <th class="col-right">WHT %</th>
+            <th class="col-right">ภาษีถูกหัก</th>
+            <th>เลขที่ 50 ทวิ</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of docs(); track d.id; let i = $index) {
+            <tr>
+              <td class="text-muted" style="text-align:center">{{ i + 1 }}</td>
+              <td><strong>{{ d.documentNumber }}</strong></td>
+              <td class="text-muted">{{ d.paymentDate | beDate }}</td>
+              <td>{{ d.customer?.name ?? '—' }}</td>
+              <td class="mono text-muted">{{ d.customer?.taxId ?? '—' }}</td>
+              <td class="col-right">{{ +d.subtotal | number:'1.2-2' }}</td>
+              <td class="col-right">{{ d.whtRate }}%</td>
+              <td class="col-right" style="color:var(--brand);font-weight:600">{{ +d.whtAmount | number:'1.2-2' }}</td>
+              <td class="mono">
+                @if (d.whtDocNumber) {
+                  <span class="badge badge-green">{{ d.whtDocNumber }}</span>
+                } @else {
+                  <span class="text-muted">—</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr class="totals-foot">
+            <td colspan="5" style="text-align:right;font-weight:600;color:var(--text-muted)">
+              รวม {{ docs().length }} ใบ
+            </td>
+            <td class="col-right"><strong>{{ totalBase | number:'1.2-2' }}</strong></td>
+            <td></td>
+            <td class="col-right" style="color:var(--blue)"><strong>{{ totalWht | number:'1.2-2' }}</strong></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="info-box" style="margin-top:16px;font-size:13px">
+    <strong>วิธีใช้:</strong> นำยอดภาษีถูกหักรวม {{ totalWht | number:'1.2-2' }} บาท ไปหักออกจากภาษีเงินได้นิติบุคคลตอนยื่น ภ.ง.ด.50 สิ้นปี
+    และนำเลขที่ 50 ทวิ ไปแนบประกอบการยื่น
+  </div>
+}

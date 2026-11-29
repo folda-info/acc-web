@@ -1,0 +1,147 @@
+<div class="page-header">
+  <div>
+    <h1>50 ทวิ รับ — บันทึกเลขที่</h1>
+    <p class="page-subtitle">ใบกำกับภาษีที่ถูกหัก ณ ที่จ่าย — คลิกช่องเลขที่ 50 ทวิ เพื่อแก้ไข</p>
+  </div>
+</div>
+
+<!-- Year tabs + actions -->
+<div class="toolbar">
+  <div class="year-tabs">
+    @for (y of years; track y) {
+      <button class="tab-btn" [class.active]="selectedYear() === y"
+              (click)="selectedYear.set(y); load()">{{ toBE(y) }}</button>
+    }
+  </div>
+  @if (filtered().length > 0) {
+    <button class="btn btn-secondary" (click)="exportCsv()">⬇ Export CSV</button>
+  }
+</div>
+
+@if (loading()) {
+  <div class="loading-wrap"><span class="spinner-sm"></span></div>
+} @else if (records().length === 0) {
+  <div class="empty-state">
+    <div class="empty-icon">📄</div>
+    <div class="empty-title">ไม่มีข้อมูล 50 ทวิ รับ ในปี {{ toBE(selectedYear()) }}</div>
+    <div class="empty-hint">จะมีข้อมูลเมื่อบันทึก "รับชำระ" บน TAX INVOICE และระบุอัตรา WHT</div>
+  </div>
+} @else {
+
+  <!-- Stat cards -->
+  <div class="summary-cards">
+    <div class="stat-card">
+      <div class="stat-label">ใบกำกับภาษีทั้งหมด</div>
+      <div class="stat-value">{{ records().length }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">มูลค่าฐานภาษีรวม</div>
+      <div class="stat-value">{{ totalBase() | number:'1.2-2' }}</div>
+      <div class="stat-unit">บาท</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">ภาษีถูกหักรวม</div>
+      <div class="stat-value blue">{{ totalWht() | number:'1.2-2' }}</div>
+      <div class="stat-unit">บาท</div>
+    </div>
+    <div class="stat-card" [class.card-warn]="missingCount() > 0">
+      <div class="stat-label">รอกรอกเลขที่ 50 ทวิ</div>
+      <div class="stat-value" [class.warn]="missingCount() > 0">{{ missingCount() }}</div>
+      <div class="stat-unit">รายการ</div>
+    </div>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="filter-bar">
+    <div class="filter-status-tabs">
+      <button class="status-tab" [class.active]="statusFilter() === ''" (click)="statusFilter.set('')">
+        ทั้งหมด <span class="tab-count">{{ records().length }}</span>
+      </button>
+      <button class="status-tab status-tab-warn" [class.active]="statusFilter() === 'missing'" (click)="statusFilter.set('missing')">
+        รอกรอก <span class="tab-count">{{ missingCount() }}</span>
+      </button>
+      <button class="status-tab status-tab-ok" [class.active]="statusFilter() === 'filled'" (click)="statusFilter.set('filled')">
+        มีแล้ว <span class="tab-count">{{ records().length - missingCount() }}</span>
+      </button>
+    </div>
+    <div class="filter-right">
+      <div class="search-wrap">
+        <input class="input search-input"
+          [ngModel]="search()" (ngModelChange)="search.set($event)"
+          placeholder="🔍 ค้นหาเลขที่เอกสาร / ลูกค้า...">
+      </div>
+      <app-month-picker class="filter-select"
+        [ngModel]="periodFilter()" (ngModelChange)="periodFilter.set($event)"
+        placeholder="เดือน"></app-month-picker>
+      @if (search() || periodFilter() || statusFilter()) {
+        <button class="btn btn-ghost btn-sm" (click)="search.set(''); periodFilter.set(''); statusFilter.set('')">✕ ล้าง</button>
+      }
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>เลขที่ใบกำกับ</th>
+            <th>วันที่รับชำระ</th>
+            <th>ลูกค้า</th>
+            <th class="col-right">มูลค่าฐานภาษี</th>
+            <th class="col-right">WHT %</th>
+            <th class="col-right">ภาษีถูกหัก</th>
+            <th>เลขที่ 50 ทวิ</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of filtered(); track r.id; let i = $index) {
+            <tr>
+              <td class="text-muted" style="text-align:center">{{ i + 1 }}</td>
+              <td><strong>{{ r.documentNumber }}</strong></td>
+              <td class="text-muted">{{ r.paymentDate | beDate }}</td>
+              <td>{{ r.customer?.name ?? '—' }}</td>
+              <td class="col-right">{{ +r.subtotal | number:'1.2-2' }}</td>
+              <td class="col-right text-muted">{{ r.whtRate }}%</td>
+              <td class="col-right wht-amount">{{ +r.whtAmount | number:'1.2-2' }}</td>
+              <td class="wht-doc-cell">
+                @if (editingId() === r.id) {
+                  <div class="inline-edit-row">
+                    <input class="input input-sm"
+                      [ngModel]="editingValue()" (ngModelChange)="editingValue.set($event)"
+                      placeholder="เช่น TX6911001"
+                      (keydown.enter)="saveEdit(r)"
+                      (keydown.escape)="cancelEdit()">
+                    <button class="btn btn-primary btn-xs" [disabled]="saving()" (click)="saveEdit(r)">บันทึก</button>
+                    <button class="btn btn-ghost btn-xs" (click)="cancelEdit()">ยกเลิก</button>
+                  </div>
+                } @else {
+                  <span class="wht-doc-value" (click)="startEdit(r)" title="คลิกเพื่อแก้ไข">
+                    @if (r.whtDocNumber) {
+                      <span class="badge badge-green">{{ r.whtDocNumber }}</span>
+                    } @else {
+                      <span class="badge badge-warn">รอกรอก</span>
+                    }
+                    <span class="edit-hint">✎</span>
+                  </span>
+                }
+              </td>
+            </tr>
+          }
+          @if (filtered().length === 0) {
+            <tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted)">ไม่พบรายการที่ตรงกับการค้นหา</td></tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr class="totals-foot">
+            <td colspan="4" style="text-align:right;font-weight:600;color:var(--text-muted)">รวม {{ filtered().length }} ใบ</td>
+            <td class="col-right"><strong>{{ totalBase() | number:'1.2-2' }}</strong></td>
+            <td></td>
+            <td class="col-right wht-amount"><strong>{{ totalWht() | number:'1.2-2' }}</strong></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+}

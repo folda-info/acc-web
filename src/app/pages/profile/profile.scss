@@ -1,0 +1,50 @@
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.info-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  &:last-child { border-bottom: none; }
+}
+
+.info-label { font-size: 0.85rem; color: var(--text-muted); min-width: 90px; }
+.info-val { font-weight: 500; }
+.info-val.username { font-family: monospace; font-size: 1rem; color: var(--brand); }
+
+.hint { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px; line-height: 1.6; }
+
+.sig-preview {
+  background: repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 0 0 / 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.sig-img { max-height: 100px; max-width: 100%; object-fit: contain; }
+
+.sig-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.sig-empty {
+  text-align: center;
+  padding: 32px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+}
+
+.sig-upload-btn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+label.disabled { opacity: 0.6; pointer-events: none; }
+
+.confirm-text { font-size: 0.875rem; color: var(--danger); font-weight: 500; }

@@ -1,0 +1,131 @@
+.loading-row { color: var(--text-muted); padding: 24px 0; }
+
+/* ── Tabs ─────────────────────────────────────────── */
+.lk-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.lk-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: none;
+  background: none;
+  font-size: 0.875rem;
+  font-family: inherit;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color .15s;
+  &:hover { color: var(--text); }
+  &.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
+}
+
+.lk-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--text-muted);
+}
+.lk-tab.active .lk-count { background: var(--brand-50); border-color: transparent; color: var(--brand); }
+
+/* ── Card ─────────────────────────────────────────── */
+.lk-card { max-width: 600px; padding: 0; overflow: hidden; }
+.lk-empty { padding: 16px; color: var(--text-muted); font-size: 0.875rem; }
+
+/* ── Row ──────────────────────────────────────────── */
+.lk-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--border);
+  min-height: 36px;
+  &:last-of-type { border-bottom: none; }
+  &:hover { background: var(--bg); }
+  &.lk-inactive { background: var(--bg); }
+}
+
+/* ── Order + arrows ───────────────────────────────── */
+.lk-order {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  width: 46px;
+}
+
+.lk-order-num {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  width: 16px;
+  text-align: right;
+}
+
+.lk-arrows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity .1s;
+  .lk-row:hover & { opacity: 1; }
+}
+
+.arrow-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 16px;
+  font-size: 8px;
+  line-height: 1;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  transition: background .1s, color .1s;
+  &:hover:not(:disabled) { background: var(--brand-50); color: var(--brand); border-color: var(--brand); }
+  &:disabled { opacity: 0.3; cursor: not-allowed; }
+}
+
+/* ── Label ────────────────────────────────────────── */
+.lk-label-wrap { flex: 1; }
+.lk-label { font-size: 0.9rem; }
+.lk-label-dim { color: var(--text-muted); text-decoration: line-through; }
+.lk-edit-input { width: 100%; }
+
+/* ── Actions ──────────────────────────────────────── */
+.lk-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity .1s;
+  .lk-row:hover & { opacity: 1; }
+}
+
+/* ── Add row ──────────────────────────────────────── */
+.lk-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+.lk-add-input { flex: 1; }

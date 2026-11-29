@@ -1,0 +1,37 @@
+<div class="mp-wrap">
+  <div class="mp-trigger" [class.mp-open]="isOpen" [class.mp-disabled]="disabled" (click)="toggle()">
+    <span [class.mp-placeholder]="!displayValue">{{ displayValue || placeholder }}</span>
+    <svg class="mp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2"/>
+      <path d="M16 2v4M8 2v4M3 10h18"/>
+    </svg>
+  </div>
+
+  @if (isOpen) {
+    <div class="mp-popup"
+      [style.position]="'fixed'"
+      [style.top.px]="popupTop"
+      [style.left.px]="popupLeft"
+      [style.min-width.px]="popupMinW"
+      (click)="$event.stopPropagation()">
+
+      <div class="mp-header">
+        <button class="mp-nav" type="button" (click)="viewYear = viewYear - 1">‹</button>
+        <span class="mp-year-label">{{ viewYear + 543 }}</span>
+        <button class="mp-nav" type="button" (click)="viewYear = viewYear + 1">›</button>
+      </div>
+
+      <div class="mp-grid">
+        @for (m of months; track $index; let i = $index) {
+          <button type="button" class="mp-month-cell"
+            [class.mp-selected]="isSelected(i)"
+            [class.mp-current]="isCurrentMonth(i)"
+            (click)="selectMonth(i)">
+            {{ m }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>

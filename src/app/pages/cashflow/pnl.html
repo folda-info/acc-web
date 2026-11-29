@@ -1,0 +1,89 @@
+<div class="page-header">
+  <h1>กำไร-ขาดทุน (P&L)</h1>
+  <select class="form-input year-select" [(ngModel)]="year" (ngModelChange)="load()">
+    @for (y of years; track y) {
+      <option [value]="y">
+        ปี {{ toBE(y) }}{{ (data()?.availableYears ?? []).includes(y) ? ' ●' : '' }}
+      </option>
+    }
+  </select>
+</div>
+
+@if (!loading() && data() && data()!.totalIncome === 0 && data()!.totalExpense === 0 && (data()!.availableYears ?? []).length > 0 && !(data()!.availableYears ?? []).includes(year)) {
+  <div class="pnl-no-data-hint">
+    ไม่มีรายการในปี {{ toBE(year) }} —
+    มีข้อมูลในปี
+    @for (y of data()!.availableYears; track y) {
+      <button class="btn-year-link" (click)="year = y; load()">{{ toBE(y) }}</button>
+    }
+  </div>
+}
+
+@if (loading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else if (data()) {
+  <!-- Main P&L cards -->
+  <div class="sum-grid">
+    <div class="sum-card">
+      <div class="sum-label">รายได้รวม</div>
+      <div class="sum-value" [class.c-income]="data()!.totalIncome > 0">{{ fmt(data()!.totalIncome) }}</div>
+      <div class="sum-unit">บาท</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">รายจ่ายรวม</div>
+      <div class="sum-value" [class.c-expense]="data()!.totalExpense > 0">{{ fmt(data()!.totalExpense) }}</div>
+      <div class="sum-unit">บาท</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">{{ data()!.netProfit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ' }}</div>
+      <div class="sum-value" [class.c-net-neg]="data()!.netProfit < 0">{{ fmt(data()!.netProfit) }}</div>
+      <div class="sum-unit">บาท</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">ประมาณ ภ.ง.ด.50 (20%)</div>
+      <div class="sum-value" [class.c-warn]="data()!.estimatedTax > 0">{{ fmt(data()!.estimatedTax) }}</div>
+      <div class="sum-unit">บาท (ก่อนหักค่าลดหย่อน)</div>
+    </div>
+  </div>
+
+  <!-- Expense breakdown -->
+  <div class="section-card">
+    <h2>รายจ่ายแยกตามหมวด</h2>
+    @if (data()!.byCategory.length === 0) {
+      <div style="color:var(--text-muted)">ยังไม่มีรายจ่าย</div>
+    }
+    @for (item of data()!.byCategory; track item.category) {
+      <div class="category-row">
+        <div class="category-name">{{ item.category }}</div>
+        <div class="category-bar-wrap">
+          <div class="category-bar" [style.width]="pct(item.amount, data()!.totalExpense) + '%'"></div>
+        </div>
+        <div class="category-pct">{{ pct(item.amount, data()!.totalExpense) }}%</div>
+        <div class="category-amt mono">{{ fmt(item.amount) }}</div>
+      </div>
+    }
+  </div>
+
+  <!-- Tax calendar reminder -->
+  <div class="section-card">
+    <h2>กำหนดยื่นภาษี ปี {{ toBE(data()!.year) }}</h2>
+    <div class="tax-timeline">
+      <div class="tax-item">
+        <div class="tax-badge">ภ.พ.30</div>
+        <div class="tax-detail">ทุกเดือน — ภายในวันที่ 15 (ออนไลน์ 23)</div>
+      </div>
+      <div class="tax-item">
+        <div class="tax-badge">ภ.ง.ด.3/53</div>
+        <div class="tax-detail">ทุกเดือนที่มีค่าจ้าง — ภายในวันที่ 7 (ออนไลน์ 15)</div>
+      </div>
+      <div class="tax-item">
+        <div class="tax-badge">ภ.ง.ด.51</div>
+        <div class="tax-detail">ส.ค.{{ toBE(data()!.year) }} — ประมาณการกำไรครึ่งปี</div>
+      </div>
+      <div class="tax-item">
+        <div class="tax-badge">ภ.ง.ด.50</div>
+        <div class="tax-detail">พ.ค.{{ toBE(data()!.year + 1) }} — ภาษีนิติบุคคลประจำปี {{ toBE(data()!.year) }}</div>
+      </div>
+    </div>
+  </div>
+}

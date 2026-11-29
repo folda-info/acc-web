@@ -1,0 +1,80 @@
+<div class="page-header">
+  <h1>ตั้งค่าข้อมูลรายการ</h1>
+</div>
+
+@if (loading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else {
+
+  <div class="lk-tabs">
+    @for (tab of tabs; track tab) {
+      <button class="lk-tab" [class.active]="activeTab() === tab" (click)="activeTab.set(tab)">
+        {{ tabLabels[tab] }}
+        <span class="lk-count">{{ activeCount(tab) }}</span>
+      </button>
+    }
+  </div>
+
+  @for (tab of tabs; track tab) {
+    @if (activeTab() === tab) {
+      <div class="section-card lk-card">
+
+        @if (items(tab).length === 0) {
+          <div class="lk-empty">ยังไม่มีรายการ</div>
+        }
+
+        @for (item of items(tab); track item.id; let i = $index; let last = $last) {
+          <div class="lk-row" [class.lk-inactive]="!item.isActive">
+
+            <!-- ลำดับ + ↑↓ -->
+            <div class="lk-order">
+              <span class="lk-order-num">{{ i + 1 }}</span>
+              <div class="lk-arrows">
+                <button class="arrow-btn" (click)="moveUp(item)"   [disabled]="i === 0"   title="ขึ้น">▲</button>
+                <button class="arrow-btn" (click)="moveDown(item)" [disabled]="last"      title="ลง">▼</button>
+              </div>
+            </div>
+
+            <!-- Label -->
+            <div class="lk-label-wrap">
+              @if (editingId() === item.id) {
+                <input class="form-input lk-edit-input" [(ngModel)]="editLabel"
+                  (keydown)="onEditKeydown(item, $event)"
+                  (blur)="saveEdit(item)" autofocus />
+              } @else {
+                <span class="lk-label" [class.lk-label-dim]="!item.isActive">{{ item.label }}</span>
+              }
+            </div>
+
+            <!-- Actions -->
+            <div class="lk-actions">
+              @if (editingId() === item.id) {
+                <button class="btn btn-primary btn-sm" (click)="saveEdit(item)">บันทึก</button>
+                <button class="btn btn-ghost btn-sm" (click)="cancelEdit()">ยกเลิก</button>
+              } @else {
+                <button class="btn btn-ghost btn-sm" (click)="startEdit(item)">แก้ไข</button>
+                <button class="btn btn-ghost btn-sm" [class.danger-text]="item.isActive"
+                  (click)="toggleActive(item)">
+                  {{ item.isActive ? 'ปิดใช้' : 'เปิดใช้' }}
+                </button>
+              }
+            </div>
+
+          </div>
+        }
+
+        <!-- Add -->
+        <div class="lk-add-row">
+          <input class="form-input lk-add-input"
+            [(ngModel)]="newLabel[tab]"
+            (keydown)="onAddKeydown(tab, $event)"
+            placeholder="พิมพ์รายการใหม่ แล้วกด Enter" />
+          <button class="btn btn-primary btn-sm" (click)="add(tab)"
+            [disabled]="!newLabel[tab].trim()">+ เพิ่ม</button>
+        </div>
+
+      </div>
+    }
+  }
+
+}

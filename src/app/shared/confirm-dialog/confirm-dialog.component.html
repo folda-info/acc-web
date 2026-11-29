@@ -1,0 +1,12 @@
+<div class="cd-backdrop" (click)="cancelled.emit()"></div>
+<div class="cd-box">
+  <div class="cd-icon">{{ icon }}</div>
+  <div class="cd-title">{{ title }}</div>
+  <div class="cd-desc"><ng-content /></div>
+  <div class="cd-actions">
+    <button class="btn" [ngClass]="confirmClass" (click)="confirmed.emit()" [disabled]="loading">
+      @if (loading) { <span class="spinner-sm"></span> } {{ confirmLabel }}
+    </button>
+    <button class="btn cd-cancel" (click)="cancelled.emit()">ยกเลิก</button>
+  </div>
+</div>

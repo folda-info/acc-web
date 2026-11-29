@@ -1,0 +1,115 @@
+<div class="page-header">
+  <h1>ภ.ง.ด. — หัก ณ ที่จ่าย (ฝั่งจ่าย)</h1>
+</div>
+
+@if (loading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else if (periods().length === 0) {
+  <div class="section-card">
+    <div class="empty-row">ไม่มีรายการหัก ณ ที่จ่าย — กด "จ่าย" ใบสำคัญจ่ายที่มี WHT ก่อน</div>
+  </div>
+} @else {
+  @for (group of periods(); track group.period) {
+    <div class="period-card section-card">
+
+      <!-- Period header -->
+      <div class="period-header">
+        <div class="period-info">
+          <span class="period-label">งวด {{ fmtPeriod(group.period) }}</span>
+          <span class="period-count">{{ group.items.length }} รายการ</span>
+          <span class="period-total">รวม WHT: <strong>{{ fmt(group.totalWht) }}</strong> บาท</span>
+        </div>
+        <div class="period-actions">
+          @if (group.filed) {
+            <span class="badge badge-filed">✓ ยื่นแล้ว {{ fmtDate(group.filed.date) }}</span>
+            @if (group.filed.refNumber) {
+              <span class="ref-number">อ้างอิง: {{ group.filed.refNumber }}</span>
+            }
+          } @else {
+            <span class="badge badge-pending">รอยื่น</span>
+            <button class="btn btn-secondary btn-sm"
+              (click)="openFilingForm(group.period)"
+              [disabled]="filingPeriod() !== null && filingPeriod() !== group.period">
+              บันทึกยื่น ภ.ง.ด.
+            </button>
+          }
+          <button class="btn btn-ghost btn-sm" (click)="exportCsv(group)">⬇ CSV</button>
+        </div>
+      </div>
+
+      <!-- Filing form (inline) -->
+      @if (filingPeriod() === group.period) {
+        <div class="filing-form">
+          <div class="filing-fields">
+            <div class="field">
+              <label class="label">วันที่ยื่น</label>
+              <app-date-picker [(ngModel)]="fileForm.date" name="fileDate_{{group.period}}"></app-date-picker>
+            </div>
+            <div class="field">
+              <label class="label">เลขอ้างอิง (ถ้ามี)</label>
+              <input class="input input-sm" [(ngModel)]="fileForm.refNumber" name="fileRef_{{group.period}}" placeholder="เลขที่ใบเสร็จ RD">
+            </div>
+          </div>
+          <div class="filing-actions">
+            <button class="btn btn-primary btn-sm" (click)="submitFiling()" [disabled]="saving()">
+              @if (saving()) { <span class="spinner-sm"></span> }
+              ยืนยันยื่น {{ fmt(group.totalWht) }} บาท
+            </button>
+            <button class="btn btn-ghost btn-sm" (click)="cancelFiling()">ยกเลิก</button>
+          </div>
+        </div>
+      }
+
+      <!-- WHT table -->
+      <table class="wht-table">
+        <thead>
+          <tr>
+            <th>วันที่</th>
+            <th>ผู้รับเงิน</th>
+            <th>ประเภท</th>
+            <th>เลข PV</th>
+            <th>เลข 50 ทวิ</th>
+            <th class="num">ยอดจ้าง</th>
+            <th class="num">%WHT</th>
+            <th class="num">ยอดหัก</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (pv of group.items; track pv.id) {
+            <tr>
+              <td>{{ fmtDate(pv.paymentDate) }}</td>
+              <td>
+                <div>{{ pv.payeeName }}</div>
+                @if (pv.payeeTaxId) { <div class="sub-text">{{ pv.payeeTaxId }}</div> }
+              </td>
+              <td>{{ pv.payeeWhtType ? 'ภ.ง.ด.' + pv.payeeWhtType : '—' }}</td>
+              <td class="mono-text">{{ pv.pvNumber }}</td>
+              <td class="mono-text">{{ pv.whtDocNumber ?? '—' }}</td>
+              <td class="num mono-text">{{ fmt(pv.amount) }}</td>
+              <td class="num">{{ pv.whtRate ? pv.whtRate + '%' : '—' }}</td>
+              <td class="num mono-text wht-amount">{{ fmt(pv.whtAmount) }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr class="total-row">
+            <td colspan="8">
+              <div class="total-bar">
+                <span class="total-label">รวม {{ group.items.length }} รายการ</span>
+                <span>ยอดจ้างรวม <strong>{{ fmt(group.totalBase) }}</strong> บาท</span>
+                <span>ยอดหัก ณ ที่จ่าย <strong class="wht-amount">{{ fmt(group.totalWht) }}</strong> บาท</span>
+              </div>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+
+      @if (!group.filed) {
+        <div class="wht-note">
+          ต้องนำส่งภายในวันที่ 7 (หรือ 15 กรณียื่นออนไลน์) ของเดือนถัดจากงวด {{ fmtPeriod(group.period) }}
+        </div>
+      }
+
+    </div>
+  }
+}

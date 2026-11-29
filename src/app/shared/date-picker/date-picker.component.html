@@ -1,0 +1,45 @@
+<div class="dp-wrap">
+  <div class="dp-trigger" [class.dp-open]="isOpen" [class.dp-disabled]="disabled" (click)="toggle()">
+    <span [class.dp-placeholder]="!displayValue">{{ displayValue || placeholder }}</span>
+    <svg class="dp-cal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2"/>
+      <path d="M16 2v4M8 2v4M3 10h18"/>
+    </svg>
+  </div>
+
+  @if (isOpen) {
+    <div class="dp-popup"
+      [style.position]="'fixed'"
+      [style.top.px]="popupTop"
+      [style.left.px]="popupLeft"
+      [style.min-width.px]="popupMinW"
+      (click)="$event.stopPropagation()">
+
+      <div class="dp-header">
+        <button class="dp-nav" type="button" (click)="prevMonth()">‹</button>
+        <span class="dp-month-label">{{ headerLabel }}</span>
+        <button class="dp-nav" type="button" (click)="nextMonth()">›</button>
+      </div>
+
+      <div class="dp-grid">
+        @for (h of dayHeaders; track h) {
+          <div class="dp-day-hd">{{ h }}</div>
+        }
+        @for (cell of calendarCells; track $index) {
+          <button type="button" class="dp-cell"
+            [class.dp-today]="cell.today"
+            [class.dp-selected]="cell.selected"
+            [class.dp-empty]="!cell.day"
+            (click)="selectDay(cell)">
+            {{ cell.day ?? '' }}
+          </button>
+        }
+      </div>
+
+      <div class="dp-footer">
+        <button type="button" class="dp-today-btn" (click)="selectToday()">วันนี้</button>
+      </div>
+    </div>
+  }
+</div>

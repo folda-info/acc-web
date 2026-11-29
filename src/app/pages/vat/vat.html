@@ -1,0 +1,182 @@
+<div class="page-header">
+  <h1>ภ.พ.30 — VAT</h1>
+  <div class="year-selector">
+    @for (y of years; track y) {
+      <button class="year-btn" [class.active]="yearCE() === y" (click)="yearCE.set(y); loadYear()">
+        {{ y + 543 }}
+      </button>
+    }
+  </div>
+</div>
+
+<!-- ── 12-month calendar grid ── -->
+@if (calLoading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else {
+  <div class="month-grid">
+    @for (m of months(); track m.period) {
+      <div class="month-card"
+           [class.closed]="m.status === 'CLOSED'"
+           [class.has-docs]="m.status === 'OPEN' && m.documentCount > 0"
+           [class.future]="isFuture(m.period) && m.status !== 'CLOSED'"
+           [class.selected]="selected() === m.period"
+           (click)="selectMonth(m.period)">
+        <div class="mc-top">
+          <span class="mc-month">{{ monthLabel(m.period) }}</span>
+          @if (m.status === 'CLOSED') {
+            <span class="mc-badge closed">ปิดแล้ว</span>
+          } @else if (m.documentCount > 0) {
+            <span class="mc-badge open">รอปิด</span>
+          } @else {
+            <span class="mc-badge empty">ยังไม่ปิด</span>
+          }
+        </div>
+        @if (m.vatOutput > 0) {
+          <div class="mc-vat">{{ m.vatOutput | number:'1.2-2' }} <span>บาท</span></div>
+        } @else {
+          <div class="mc-vat zero">0.00 <span>บาท</span></div>
+        }
+        <div class="mc-docs">{{ m.documentCount }} ใบ</div>
+      </div>
+    }
+  </div>
+}
+
+<!-- ── Detail panel ── -->
+@if (selected(); as period) {
+  <div class="detail-panel">
+    <div class="detail-header">
+      <h2>{{ monthLabelFull(period) }} {{ +period.split('-')[0] + 543 }}</h2>
+      @if (detail(); as d) {
+        @if (d.status === 'CLOSED') {
+          <span class="badge badge-green">ปิดแล้ว</span>
+        } @else {
+          <span class="badge badge-blue">เปิดอยู่</span>
+        }
+      }
+    </div>
+
+    @if (detailLoading()) {
+      <div class="loading-row">กำลังโหลด...</div>
+    } @else if (detail(); as d) {
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">เอกสาร (ใบกำกับภาษี)</div>
+          <div class="stat-value">{{ d.documentCount }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">VAT Output (ภาษีขาย)</div>
+          <div class="stat-value blue">{{ d.vatOutput | number:'1.2-2' }}</div>
+          <div class="stat-unit">บาท</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">VAT Input (ภาษีซื้อ)</div>
+          <div class="stat-value" style="color:var(--success)">{{ d.vatInput | number:'1.2-2' }}</div>
+          <div class="stat-unit">บาท
+            @if (d.vatInputFromPV > 0 && d.status !== 'CLOSED') {
+              <span style="font-size:11px;color:var(--text-muted)"> (อัตโนมัติจาก PV)</span>
+            }
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">ภาษีต้องชำระ</div>
+          <div class="stat-value" [class.red]="d.netPayable > 0">{{ d.netPayable | number:'1.2-2' }}</div>
+          <div class="stat-unit">บาท</div>
+        </div>
+      </div>
+
+      @if (d.status !== 'CLOSED' && isFuture(selected()!)) {
+        <div class="future-notice">เดือนนี้ยังไม่ถึง — ไม่สามารถปิดงวดล่วงหน้าได้</div>
+      }
+      @if (d.status !== 'CLOSED' && !isFuture(selected()!)) {
+        <div class="close-panel">
+          <p class="close-hint">ตรวจสอบภาษีซื้อ แล้วกดปิดงวดเพื่อล็อคเอกสารทั้งหมด</p>
+          <div class="close-row">
+            <div class="field" style="margin:0">
+              <label class="label">VAT Input (ภาษีซื้อ)
+                @if (d.vatInputFromPV > 0) {
+                  <span style="font-size:11px;font-weight:400;color:var(--text-muted)"> — อัตโนมัติจาก PV: {{ d.vatInputFromPV | number:'1.2-2' }} บาท</span>
+                }
+              </label>
+              <div class="input-suffix">
+                <input class="input" type="number" min="0" [(ngModel)]="vatInputAmount" style="width:200px">
+                <span class="suffix-label">บาท</span>
+              </div>
+              @if (d.vatInputFromPV > 0) {
+                <div style="font-size:12px;color:var(--text-muted);margin-top:4px">ปรับเพิ่มได้ถ้ามีภาษีซื้อจากแหล่งอื่น</div>
+              }
+            </div>
+            <div class="close-action">
+              <button class="btn btn-danger" (click)="startClose()">ปิดงวด {{ period }}</button>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (d.documents.length > 0) {
+        <div class="export-section">
+          <div class="export-header">
+            <h3 class="export-title">รายการใบกำกับภาษีขาย</h3>
+            <button class="btn btn-secondary" (click)="exportCsv()">⬇ Export CSV</button>
+            <button class="btn btn-secondary" (click)="downloadPdf()">⬇ PDF ภ.พ.30</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table vat-table">
+              <thead>
+                <tr>
+                  <th style="width:36px">#</th>
+                  <th>เลขที่ใบกำกับภาษี</th>
+                  <th>วันที่ออก</th>
+                  <th>ชื่อลูกค้า</th>
+                  <th>เลขผู้เสียภาษี</th>
+                  <th class="col-right">มูลค่าฐานภาษี</th>
+                  <th class="col-right">ภาษีมูลค่าเพิ่ม</th>
+                  <th>สถานะ</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (doc of d.documents; track doc.id; let i = $index) {
+                  <tr>
+                    <td class="text-muted" style="text-align:center">{{ i + 1 }}</td>
+                    <td><strong>{{ doc.documentNumber }}</strong></td>
+                    <td class="text-muted">{{ doc.issueDate | beDate }}</td>
+                    <td>{{ doc.customer?.name ?? '—' }}</td>
+                    <td class="mono text-muted">{{ doc.customer?.taxId ?? '—' }}</td>
+                    <td class="col-right">{{ +doc.subtotal | number:'1.2-2' }}</td>
+                    <td class="col-right vat-cell">{{ +doc.vatAmount | number:'1.2-2' }}</td>
+                    <td>
+                      <span class="badge" [class.badge-green]="doc.status==='PAID'" [class.badge-blue]="doc.status==='ISSUED'">
+                        {{ doc.status === 'PAID' ? 'ชำระแล้ว' : 'ออกเอกสารแล้ว' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr class="totals-foot">
+                  <td colspan="5" style="text-align:right; font-weight:600; color:var(--text-muted)">
+                    รวม {{ d.documentCount }} ใบ
+                  </td>
+                  <td class="col-right"><strong>{{ d.subtotalOutput | number:'1.2-2' }}</strong></td>
+                  <td class="col-right vat-cell"><strong>{{ d.vatOutput | number:'1.2-2' }}</strong></td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      } @else {
+        <div class="empty-docs">ไม่มีใบกำกับภาษีในงวดนี้ — ยอด VAT = 0.00 บาท</div>
+      }
+    }
+  </div>
+}
+
+@if (confirmClose) {
+  <app-confirm-dialog icon="⚠️" [title]="'ปิดงวด ' + selected() + '?'" confirmLabel="ปิดงวด"
+    [loading]="closing()"
+    (confirmed)="closePeriod()"
+    (cancelled)="confirmClose = false">
+    ยืนยันการปิดงวด VAT — ไม่สามารถแก้ไขได้ภายหลัง
+  </app-confirm-dialog>
+}

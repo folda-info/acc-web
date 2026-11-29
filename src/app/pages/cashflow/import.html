@@ -1,0 +1,113 @@
+<div class="page-header">
+  <h1>นำเข้าข้อมูลย้อนหลัง</h1>
+  <button class="btn btn-secondary" (click)="goBack()">← กลับ</button>
+</div>
+
+<!-- Template download hint -->
+<div class="section-card import-guide">
+  <h3>รูปแบบไฟล์ CSV</h3>
+  <p>บรรทัดแรกต้องเป็นชื่อคอลัมน์ตามนี้ (ไม่สนใจตัวพิมพ์ใหญ่-เล็ก):</p>
+  <code class="csv-sample">date,type,category,description,amount,paymentMethod,refNumber</code>
+  <ul class="guide-list">
+    <li><strong>date</strong> — รูปแบบ YYYY-MM-DD เช่น 2025-01-05 (จำเป็น)</li>
+    <li><strong>type</strong> — INCOME หรือ EXPENSE (จำเป็น)</li>
+    <li><strong>amount</strong> — จำนวนเงิน ไม่ต้องใส่ comma เช่น 50000 (จำเป็น)</li>
+    <li><strong>category</strong> — หมวดรายรับ/รายจ่าย (ไม่บังคับ)</li>
+    <li><strong>description</strong> — รายละเอียด (ไม่บังคับ)</li>
+    <li><strong>paymentMethod</strong> — TRANSFER / CASH / PROMPTPAY (ค่าตั้งต้น: TRANSFER)</li>
+    <li><strong>refNumber</strong> — เลขที่อ้างอิง (ไม่บังคับ)</li>
+  </ul>
+  <p class="guide-note">Export จาก Excel: File → Save As → CSV UTF-8</p>
+</div>
+
+<!-- File picker -->
+@if (rows().length === 0 && !result()) {
+  <div class="section-card import-upload">
+    <label class="upload-label" for="csv-file">
+      <span class="upload-icon">📂</span>
+      <span class="upload-text">เลือกไฟล์ CSV</span>
+      <input id="csv-file" type="file" accept=".csv,text/csv" (change)="onFile($event)" class="upload-input">
+    </label>
+    @if (parseError()) {
+      <div class="parse-error">{{ parseError() }}</div>
+    }
+  </div>
+}
+
+<!-- Import result -->
+@if (result(); as res) {
+  <div class="section-card import-result">
+    <div class="result-row success">✅ นำเข้าสำเร็จ <strong>{{ res.inserted }}</strong> รายการ</div>
+    @if (res.skipped > 0) {
+      <div class="result-row warn">⚠️ ข้ามไป {{ res.skipped }} รายการ เนื่องจาก error</div>
+      @for (e of res.errors; track e) {
+        <div class="result-error">{{ e }}</div>
+      }
+    }
+    <div class="result-actions">
+      <button class="btn btn-primary" (click)="reset()">นำเข้าไฟล์ใหม่</button>
+      <button class="btn btn-secondary" (click)="goBack()">กลับหน้าบัญชี</button>
+    </div>
+  </div>
+}
+
+<!-- Preview table -->
+@if (rows().length > 0) {
+  <div class="import-summary">
+    <span class="summary-ok">✅ {{ validRows.length }} รายการ พร้อมนำเข้า</span>
+    @if (invalidRows.length > 0) {
+      <span class="summary-err">⚠️ {{ invalidRows.length }} รายการ มี error (จะถูกข้าม)</span>
+    }
+  </div>
+
+  <div class="section-card" style="padding:0;overflow-x:auto">
+    <table class="data-table import-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>วันที่</th>
+          <th>ประเภท</th>
+          <th>หมวด</th>
+          <th>รายละเอียด</th>
+          <th class="num-col">จำนวนเงิน</th>
+          <th>วิธีชำระ</th>
+          <th>เลขอ้างอิง</th>
+          <th>สถานะ</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track $index; let i = $index) {
+          <tr [class.row-error]="row._error">
+            <td>{{ i + 1 }}</td>
+            <td class="mono">{{ row.date }}</td>
+            <td>
+              <span class="type-badge" [class.income]="row.type === 'INCOME'" [class.expense]="row.type === 'EXPENSE'">
+                {{ row.type === 'INCOME' ? 'รับ' : row.type === 'EXPENSE' ? 'จ่าย' : row.type }}
+              </span>
+            </td>
+            <td>{{ row.category || '—' }}</td>
+            <td class="desc-col">{{ row.description || '—' }}</td>
+            <td class="num-col">{{ fmtAmt(row.amount) }}</td>
+            <td>{{ row.paymentMethod || '—' }}</td>
+            <td class="mono">{{ row.refNumber || '—' }}</td>
+            <td>
+              @if (row._error) {
+                <span class="err-badge" [title]="row._error">❌ error</span>
+              } @else {
+                <span class="ok-badge">✓ OK</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="import-actions">
+    <button class="btn btn-primary" (click)="doImport()" [disabled]="importing() || validRows.length === 0">
+      @if (importing()) { <span class="spinner-sm"></span> กำลังนำเข้า... }
+      @else { นำเข้า {{ validRows.length }} รายการ }
+    </button>
+    <button class="btn btn-secondary" (click)="reset()" [disabled]="importing()">ยกเลิก</button>
+  </div>
+}

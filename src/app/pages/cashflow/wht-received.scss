@@ -1,0 +1,44 @@
+.page-subtitle { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+
+.toolbar {
+  display: flex; align-items: center; gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
+}
+.year-tabs { display: flex; gap: 4px; }
+.tab-btn {
+  padding: 6px 16px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--white); cursor: pointer; font-size: 14px; color: var(--text-muted);
+  &.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  &:hover:not(.active) { background: var(--bg-hover); }
+}
+
+.summary-cards { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+
+.empty-state {
+  text-align: center; padding: 60px 20px; color: var(--text-muted);
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-title { font-size: 16px; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+  .empty-hint { font-size: 13px; }
+}
+
+.summary-cards { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+
+.stat-card {
+  flex: 1; min-width: 140px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px 16px;
+}
+.stat-label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
+.stat-value { font-size: 1.4rem; font-weight: 700; line-height: 1; }
+.stat-value.blue { color: var(--brand); }
+.stat-unit { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+.data-table tfoot tr.totals-foot td {
+  border-top: 2px solid var(--border);
+  background: var(--surface);
+  padding-top: 10px; padding-bottom: 10px;
+}
+
+.info-box {
+  background: #eff6ff; border-left: 4px solid var(--brand);
+  border-radius: 0 8px 8px 0; padding: 12px 16px;
+}

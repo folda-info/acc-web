@@ -1,0 +1,220 @@
+<div class="page-header">
+  <h1>สัญญา</h1>
+  <button class="btn btn-primary" (click)="openCreate()">+ เพิ่มสัญญา</button>
+</div>
+
+@if (reminders().length > 0) {
+  <div class="reminder-banner">
+    <span class="reminder-icon">⚠️</span>
+    <strong>สัญญาใกล้หมดอายุ (ภายใน 30 วัน):</strong>
+    @for (r of reminders(); track r.id) {
+      <span class="reminder-item">{{ r.name }} ({{ r.customer?.name }}) — เหลือ {{ daysUntilExpiry(r.endDate) }} วัน</span>
+    }
+  </div>
+}
+
+<div class="filter-bar">
+  @for (s of statusList; track s.value) {
+    <button class="filter-btn" [class.active]="filterStatus() === s.value" (click)="filterStatus.set(s.value)">{{ s.label }}</button>
+  }
+  <button class="filter-btn" [class.active]="filterStatus() === ''" (click)="filterStatus.set('')">ทั้งหมด</button>
+</div>
+
+@if (loading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else {
+  <div class="section-card">
+    @if (filtered.length === 0) {
+      <div class="empty-row">ไม่มีข้อมูล</div>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>รหัส</th>
+            <th>ชื่อสัญญา</th>
+            <th>ลูกค้า</th>
+            <th>ประเภท</th>
+            <th>มูลค่า</th>
+            <th>ระยะเวลา</th>
+            <th>รอบแจ้ง</th>
+            <th>สถานะ</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of filtered; track c.id) {
+            <tr>
+              <td class="mono-text">{{ c.code }}</td>
+              <td><div class="item-name">{{ c.name }}</div></td>
+              <td>{{ c.customer?.name ?? '—' }}</td>
+              <td><span class="badge badge-type">{{ typeLabel(c.type) }}</span></td>
+              <td class="num-text">{{ fmtMoney(c.value) }}</td>
+              <td class="date-cell">
+                <div>{{ fmtDate(c.startDate) }}</div>
+                <div class="sub-text">ถึง {{ fmtDate(c.endDate) }}</div>
+              </td>
+              <td>{{ cycleLabel(c.billingCycle) }}</td>
+              <td>
+                <span class="badge" [ngClass]="{
+                  'badge-active': c.status === 'ACTIVE',
+                  'badge-expired': c.status === 'EXPIRED',
+                  'badge-cancelled': c.status === 'CANCELLED'
+                }">{{ statusLabel(c.status) }}</span>
+              </td>
+              <td class="actions-cell">
+                @if (c.status === 'ACTIVE') {
+                  <button class="btn btn-primary btn-sm" (click)="openBN(c)">ออก BN</button>
+                }
+                <button class="btn btn-ghost btn-sm" (click)="openEdit(c)">แก้ไข</button>
+                <button class="btn btn-ghost btn-sm btn-danger-ghost" (click)="askDelete(c.id)">ลบ</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+@if (bnPanelOpen()) {
+  <div class="panel-backdrop" (click)="closeBnPanel()"></div>
+  <div class="side-panel">
+    <div class="panel-header">
+      <h2>ออกใบวางบิล</h2>
+      <button class="btn btn-ghost btn-sm" (click)="closeBnPanel()">✕</button>
+    </div>
+    <div class="panel-body">
+      @if (bnContract()) {
+        <div class="bn-contract-info">
+          <div class="bn-contract-name">{{ bnContract()!.name }}</div>
+          <div class="bn-contract-meta">{{ bnContract()!.customer?.name }} · {{ cycleLabel(bnContract()!.billingCycle) }}</div>
+        </div>
+      }
+      <div class="field">
+        <label class="label">รายละเอียด *</label>
+        <input class="input" [(ngModel)]="bnForm.description" name="bnDesc" placeholder="รายละเอียดในใบวางบิล">
+      </div>
+      <div class="field">
+        <label class="label">ยอดเงิน (บาท) *</label>
+        <input class="input" type="number" [(ngModel)]="bnForm.amount" name="bnAmount" min="0">
+      </div>
+      <div class="field">
+        <label class="label">ราคา</label>
+        <select class="select" [(ngModel)]="bnForm.pricingType" name="bnPricing">
+          <option value="EXCLUSIVE">ยังไม่รวม VAT 7%</option>
+          <option value="INCLUSIVE">รวม VAT แล้ว</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="label">วันที่ออก</label>
+          <input class="input" type="date" [(ngModel)]="bnForm.issueDate" name="bnIssue">
+        </div>
+        <div class="field">
+          <label class="label">วันครบกำหนด</label>
+          <input class="input" type="date" [(ngModel)]="bnForm.dueDate" name="bnDue">
+        </div>
+      </div>
+    </div>
+    <div class="panel-footer">
+      <button class="btn btn-primary" (click)="saveBN()" [disabled]="bnSaving()">
+        @if (bnSaving()) { <span class="spinner-sm"></span> } สร้างใบวางบิล
+      </button>
+      <button class="btn btn-secondary" (click)="closeBnPanel()">ยกเลิก</button>
+    </div>
+  </div>
+}
+
+@if (confirmDeleteId()) {
+  <app-confirm-dialog title="ลบสัญญา?" confirmLabel="ลบ" confirmClass="btn-danger"
+    (confirmed)="confirmDelete()" (cancelled)="confirmDeleteId.set(null)">
+    ลบสัญญานี้? (ไม่สามารถลบได้ถ้ามีเอกสารผูกอยู่)
+  </app-confirm-dialog>
+}
+
+@if (panelOpen()) {
+  <div class="panel-backdrop" (click)="closePanel()"></div>
+  <div class="side-panel">
+    <div class="panel-header">
+      <h2>{{ editId() ? 'แก้ไขสัญญา' : 'สร้างสัญญา' }}</h2>
+      <button class="btn btn-ghost btn-sm" (click)="closePanel()">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="field">
+        <label class="label">ลูกค้า *</label>
+        <select class="select" [(ngModel)]="form.customerId" name="customerId">
+          <option value="">— เลือกลูกค้า —</option>
+          @for (cu of customers(); track cu.id) {
+            <option [value]="cu.id">{{ cu.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label class="label">ชื่อสัญญา *</label>
+        <input class="input" [(ngModel)]="form.name" name="name" placeholder="เช่น MA ระบบ ERP ปี 2027">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="label">ประเภท</label>
+          <select class="select" [(ngModel)]="form.type" name="type">
+            @for (t of contractTypes; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label class="label">สถานะ</label>
+          <select class="select" [(ngModel)]="form.status" name="status">
+            @for (s of statusList; track s.value) {
+              <option [value]="s.value">{{ s.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label">มูลค่าสัญญา (บาท)</label>
+        <input class="input" type="number" [(ngModel)]="form.value" name="value" min="0">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="label">วันเริ่ม</label>
+          <input class="input" type="date" [(ngModel)]="form.startDate" name="startDate">
+        </div>
+        <div class="field">
+          <label class="label">วันสิ้นสุด</label>
+          <input class="input" type="date" [(ngModel)]="form.endDate" name="endDate">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="label">รอบการแจ้งเก็บเงิน</label>
+          <select class="select" [(ngModel)]="form.billingCycle" name="billingCycle">
+            @for (b of billingCycles; track b.value) {
+              <option [value]="b.value">{{ b.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label class="label">วันที่แจ้ง (ของเดือน)</label>
+          <input class="input" type="number" [(ngModel)]="form.billingDay" name="billingDay" min="1" max="28">
+        </div>
+      </div>
+      <div class="field checkbox-field">
+        <label>
+          <input type="checkbox" [(ngModel)]="form.autoRenew" name="autoRenew">
+          ต่ออายุอัตโนมัติ
+        </label>
+      </div>
+      <div class="field">
+        <label class="label">หมายเหตุ</label>
+        <textarea class="input textarea" [(ngModel)]="form.notes" name="notes" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="panel-footer">
+      <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+        @if (saving()) { <span class="spinner-sm"></span> } บันทึก
+      </button>
+      <button class="btn btn-secondary" (click)="closePanel()">ยกเลิก</button>
+    </div>
+  </div>
+}

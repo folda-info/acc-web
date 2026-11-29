@@ -1,0 +1,249 @@
+<div class="form-page">
+
+  <!-- Header -->
+  <div class="form-page-header">
+    <div class="header-left">
+      <button class="back-btn" (click)="back()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        ใบสำคัญจ่าย
+      </button>
+      <div class="header-title">
+        <h1>{{ pvNumber() || 'สร้างใบสำคัญจ่าย' }}</h1>
+        @if (isVoid()) {
+          <span class="status-badge void">ยกเลิกแล้ว</span>
+        } @else if (isPaid()) {
+          <span class="status-badge paid">จ่ายแล้ว</span>
+        } @else if (isEdit) {
+          <span class="status-badge draft">ร่าง</span>
+        }
+      </div>
+    </div>
+
+    <div class="header-actions">
+      @if (!loading()) {
+        @if (!isPaid() && !isVoid() && !isEdit) {
+          <!-- CREATE mode -->
+          <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+            @if (saving()) { <span class="spinner-sm"></span> } บันทึก
+          </button>
+          <button class="btn btn-secondary" (click)="back()">ยกเลิก</button>
+        }
+        @if (!isPaid() && !isVoid() && isEdit) {
+          <!-- DRAFT edit mode -->
+          <button class="btn btn-secondary" (click)="save()" [disabled]="saving()">
+            @if (saving()) { <span class="spinner-sm"></span> } บันทึก
+          </button>
+          <button class="btn btn-pay" (click)="confirmPayOpen.set(true)">จ่ายเงิน</button>
+          <button class="btn btn-ghost btn-sm" (click)="openPdf()">PDF</button>
+          @if (hasWht()) {
+            <button class="btn btn-ghost btn-sm" (click)="openWhtCert()">50 ทวิ</button>
+          }
+          <button class="btn btn-ghost btn-sm btn-danger-ghost" (click)="confirmDeleteOpen.set(true)">ลบ</button>
+        }
+        @if (isPaid()) {
+          <!-- PAID view mode -->
+          <button class="btn btn-ghost btn-sm" (click)="openPdf()">PDF</button>
+          @if (hasWht()) {
+            <button class="btn btn-ghost btn-sm" (click)="openWhtCert()">50 ทวิ</button>
+          }
+          <button class="btn btn-ghost btn-sm" (click)="copyPv()">สำเนา PV</button>
+          <button class="btn btn-ghost btn-sm btn-danger-ghost" (click)="confirmVoidOpen.set(true)">ยกเลิกการจ่าย</button>
+        }
+        @if (isVoid()) {
+          <!-- VOID view mode -->
+          <button class="btn btn-ghost btn-sm" (click)="openPdf()">PDF</button>
+          <button class="btn btn-ghost btn-sm" (click)="copyPv()">สำเนา PV</button>
+        }
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-row">กำลังโหลด...</div>
+  } @else {
+    @if (isPaid()) {
+      <div class="paid-banner">บันทึกการจ่ายเงินแล้ว — ไม่สามารถแก้ไขได้ กด "สำเนา PV" เพื่อสร้างใบใหม่จากข้อมูลเดิม</div>
+    }
+    @if (isVoid()) {
+      <div class="void-banner">ใบนี้ถูกยกเลิกแล้ว — กด "สำเนา PV" เพื่อสร้างใบใหม่ที่ถูกต้อง</div>
+    }
+
+    <fieldset [disabled]="isPaid() || isVoid()" style="border:none;padding:0;margin:0">
+      <div class="form-layout">
+
+        <!-- ผู้รับเงิน -->
+        <div class="form-card">
+          <div class="card-title">ผู้รับเงิน</div>
+          <div class="field">
+            <label class="label">เลือกจากรายการ (Payee)</label>
+            <select class="select" [(ngModel)]="form.payeeId" name="payeeId" (ngModelChange)="selectPayee($event)">
+              <option value="">— กรอกใหม่ —</option>
+              @for (p of payees(); track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label class="label">ชื่อผู้รับเงิน *</label>
+            <input class="input" [(ngModel)]="form.payeeName" name="payeeName">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label class="label">เลขผู้เสียภาษี</label>
+              <input class="input" [(ngModel)]="form.payeeTaxId" name="payeeTaxId">
+            </div>
+            <div class="field">
+              <label class="label">แบบ WHT</label>
+              <select class="select" [(ngModel)]="form.payeeWhtType" name="payeeWhtType">
+                @for (w of whtTypes; track w.value) { <option [value]="w.value">{{ w.label }}</option> }
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label">ที่อยู่</label>
+            <textarea class="input textarea" [(ngModel)]="form.payeeAddress" name="payeeAddress" rows="3"></textarea>
+          </div>
+        </div>
+
+        <!-- รายละเอียดการจ่าย -->
+        <div class="form-card">
+          <div class="card-title">รายละเอียดการจ่าย</div>
+          <div class="field-row">
+            <div class="field">
+              <label class="label">วันที่จ่าย</label>
+              <input class="input" type="date" [(ngModel)]="form.paymentDate" name="paymentDate">
+            </div>
+            <div class="field">
+              <label class="label">วิธีชำระ</label>
+              <select class="select" [(ngModel)]="form.paymentMethod" name="paymentMethod">
+                @for (m of methods; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label">เลขที่อ้างอิง (Ref No.)</label>
+            <input class="input" [(ngModel)]="form.bankRef" name="bankRef" placeholder="เลขที่โอน / ใบรับเงิน">
+          </div>
+          <div class="field">
+            <label class="label">หมวดค่าใช้จ่าย <span class="req-star">*</span></label>
+            <select class="select" [(ngModel)]="form.expenseCategory" name="expenseCategory"
+              [class.input-error]="!form.expenseCategory">
+              <option value="">— เลือกหมวด —</option>
+              @for (c of expenseCategories; track c) { <option [value]="c">{{ c }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label class="label">รายละเอียด</label>
+            <input class="input" [(ngModel)]="form.description" name="description" placeholder="คำอธิบายสั้นๆ">
+          </div>
+          @if (form.whtDocNumber) {
+          <div class="field">
+            <label class="label">เลขที่ 50 ทวิ</label>
+            <input class="input" [value]="form.whtDocNumber" name="whtDocNumber" readonly>
+          </div>
+          }
+        </div>
+
+      </div>
+
+      <!-- รายการ -->
+      <div class="form-card form-card-full">
+        <div class="card-title">
+          รายการ
+          @if (!isPaid() && !isVoid()) {
+            <button class="btn btn-ghost btn-sm" style="margin-left:8px" (click)="addLine()">+ เพิ่มรายการ</button>
+          }
+        </div>
+
+        @if (form.lines.length > 0) {
+          <table class="lines-table">
+            <thead>
+              <tr>
+                <th>รายการ</th>
+                <th style="width:160px">จำนวนเงิน</th>
+                <th style="width:120px">% WHT</th>
+                <th style="width:160px">หัก ณ ที่จ่าย</th>
+                @if (!isPaid) { <th style="width:48px"></th> }
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of form.lines; track $index; let i = $index) {
+                <tr>
+                  <td><input class="input input-sm" [(ngModel)]="line.description" [name]="'desc_'+i" placeholder="รายการ..."></td>
+                  <td><input class="input input-sm num-input" type="number" [(ngModel)]="line.amount" [name]="'amt_'+i" (ngModelChange)="calcLineWht(i)" min="0"></td>
+                  <td>
+                    <select class="select input-sm" [(ngModel)]="line.whtRate" [name]="'wht_'+i" (ngModelChange)="calcLineWht(i)">
+                      <option [ngValue]="null">—</option>
+                      @for (r of whtRates; track r) { @if (r !== null) { <option [ngValue]="r">{{ r }}%</option> } }
+                    </select>
+                  </td>
+                  <td><input class="input input-sm num-input" type="number" [(ngModel)]="line.whtAmount" [name]="'whtamt_'+i" (ngModelChange)="calcTotals()" min="0"></td>
+                  @if (!isPaid() && !isVoid()) {
+                    <td><button class="btn btn-ghost btn-sm btn-danger-ghost" (click)="removeLine(i)">✕</button></td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <div class="simple-amount">
+            <div class="field">
+              <label class="label">จำนวนเงิน</label>
+              <input class="input" type="number" [(ngModel)]="form.amount" name="amount" (ngModelChange)="calcSimpleWht()" min="0">
+            </div>
+            <div class="field">
+              <label class="label">อัตราหัก ณ ที่จ่าย</label>
+              <select class="select" [(ngModel)]="form.whtRate" name="whtRate" (ngModelChange)="calcSimpleWht()">
+                <option [ngValue]="null">— ไม่หัก —</option>
+                @for (r of whtRates; track r) { @if (r !== null) { <option [ngValue]="r">{{ r }}%</option> } }
+              </select>
+            </div>
+          </div>
+        }
+
+        <div class="vat-row">
+          <div class="field" style="margin:0;max-width:260px">
+            <label class="label">VAT (ภาษีซื้อ)</label>
+            <select class="select" [(ngModel)]="form.vatRate" name="vatRate" (ngModelChange)="calcVat()">
+              <option [ngValue]="null">— ไม่มี VAT —</option>
+              <option [ngValue]="7">7%</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="totals-row">
+          <div class="total-item"><span>ยอดก่อน VAT</span><strong>{{ fmtMoney(form.amount) }}</strong></div>
+          @if (form.vatAmount) {
+            <div class="total-item"><span>VAT {{ form.vatRate }}%</span><strong>{{ fmtMoney(form.vatAmount) }}</strong></div>
+          }
+          @if (form.whtAmount) {
+            <div class="total-item"><span>หัก ณ ที่จ่าย</span><strong>({{ fmtMoney(form.whtAmount) }})</strong></div>
+          }
+          <div class="total-item grand"><span>ยอดจ่ายจริง</span><strong>{{ fmtMoney(form.netAmount) }}</strong></div>
+        </div>
+      </div>
+    </fieldset>
+  }
+</div>
+
+<!-- Confirm dialogs -->
+@if (confirmPayOpen()) {
+  <app-confirm-dialog title="บันทึกการจ่ายเงิน?" confirmLabel="ยืนยันจ่าย" confirmClass="btn-primary"
+    (confirmed)="pay()" (cancelled)="confirmPayOpen.set(false)">
+    ยืนยันว่าได้จ่ายเงินตามใบสำคัญจ่ายนี้แล้ว?
+  </app-confirm-dialog>
+}
+
+@if (confirmDeleteOpen()) {
+  <app-confirm-dialog title="ลบใบสำคัญจ่าย?" confirmLabel="ลบ" confirmClass="btn-danger"
+    (confirmed)="deletePv()" (cancelled)="confirmDeleteOpen.set(false)">
+    ลบ {{ pvNumber() }} นี้? ไม่สามารถกู้คืนได้
+  </app-confirm-dialog>
+}
+
+@if (confirmVoidOpen()) {
+  <app-confirm-dialog title="ยกเลิกการจ่ายเงิน?" confirmLabel="ยืนยันยกเลิก" confirmClass="btn-danger"
+    (confirmed)="voidPv()" (cancelled)="confirmVoidOpen.set(false)">
+    ยกเลิก {{ pvNumber() }}? เลขที่ 50 ทวิ (ถ้ามี) จะไม่ถูกนับในรายงาน ภ.ง.ด. อีกต่อไป
+  </app-confirm-dialog>
+}

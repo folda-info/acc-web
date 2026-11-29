@@ -1,0 +1,101 @@
+<div class="page-header">
+  <h1>ผู้รับเงิน (Payee)</h1>
+  <button class="btn btn-primary" (click)="openCreate()">+ เพิ่มผู้รับเงิน</button>
+</div>
+
+<div class="search-bar">
+  <input class="input" [(ngModel)]="search" placeholder="ค้นหาชื่อ / เลขภาษี..." style="max-width:320px">
+</div>
+
+@if (loading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else {
+  <div class="section-card">
+    @if (filtered.length === 0) {
+      <div class="empty-row">ยังไม่มีผู้รับเงิน</div>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ชื่อ</th>
+            <th>เลขภาษี</th>
+            <th>ประเภท</th>
+            <th>แบบ WHT</th>
+            <th>ที่อยู่</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of filtered; track p.id) {
+            <tr>
+              <td><div class="item-name">{{ p.name }}</div></td>
+              <td class="mono-text">{{ p.taxId || '—' }}</td>
+              <td>{{ typeLabel(p.type) }}</td>
+              <td><span class="badge">{{ whtLabel(p.whtType) }}</span></td>
+              <td class="sub-text">{{ p.address || '—' }}</td>
+              <td class="actions-cell">
+                <button class="btn btn-ghost btn-sm" (click)="openEdit(p)">แก้ไข</button>
+                <button class="btn btn-ghost btn-sm btn-danger-ghost" (click)="askDelete(p.id)">ลบ</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+@if (confirmDeleteId()) {
+  <app-confirm-dialog title="ลบผู้รับเงิน?" confirmLabel="ลบ" confirmClass="btn-danger"
+    (confirmed)="confirmDelete()" (cancelled)="confirmDeleteId.set(null)">
+    ลบผู้รับเงินนี้?
+  </app-confirm-dialog>
+}
+
+@if (panelOpen()) {
+  <div class="panel-backdrop" (click)="closePanel()"></div>
+  <div class="side-panel">
+    <div class="panel-header">
+      <h2>{{ editId() ? 'แก้ไขผู้รับเงิน' : 'เพิ่มผู้รับเงิน' }}</h2>
+      <button class="btn btn-ghost btn-sm" (click)="closePanel()">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="field">
+        <label class="label">ชื่อ *</label>
+        <input class="input" [(ngModel)]="form.name" name="name" placeholder="ชื่อบุคคลหรือบริษัท">
+      </div>
+      <div class="field">
+        <label class="label">เลขประจำตัวผู้เสียภาษี</label>
+        <input class="input" [(ngModel)]="form.taxId" name="taxId" placeholder="13 หลัก">
+      </div>
+      <div class="field">
+        <label class="label">ที่อยู่</label>
+        <textarea class="input textarea" [(ngModel)]="form.address" name="address" rows="2"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="label">ประเภท</label>
+          <select class="select" [(ngModel)]="form.type" name="type">
+            @for (t of types; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label class="label">แบบ WHT</label>
+          <select class="select" [(ngModel)]="form.whtType" name="whtType">
+            @for (w of whtTypes; track w.value) {
+              <option [value]="w.value">{{ w.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="panel-footer">
+      <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+        @if (saving()) { <span class="spinner-sm"></span> } บันทึก
+      </button>
+      <button class="btn btn-secondary" (click)="closePanel()">ยกเลิก</button>
+    </div>
+  </div>
+}

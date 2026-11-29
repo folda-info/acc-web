@@ -1,0 +1,147 @@
+<div class="page-header">
+  <h1>ลูกค้า</h1>
+  <button class="btn btn-primary" (click)="openCreate()">+ เพิ่มลูกค้า</button>
+</div>
+
+@if (loading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else {
+
+  <div class="section-card">
+    @if (customers().length === 0) {
+      <div class="empty-row">ยังไม่มีข้อมูลลูกค้า</div>
+    } @else {
+      <table class="cust-table">
+        <thead>
+          <tr>
+            <th>ชื่อบริษัท / ลูกค้า</th>
+            <th>เลขผู้เสียภาษี</th>
+            <th>สาขา</th>
+            <th>โทรศัพท์</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of customers(); track c.id) {
+            <tr>
+              <td>
+                <div class="cust-name">{{ c.name }}</div>
+                @if (c.email) { <div class="sub-text">{{ c.email }}</div> }
+              </td>
+              <td class="mono-text">{{ c.taxId || '—' }}</td>
+              <td>{{ c.branch || '—' }}</td>
+              <td>{{ c.phone || '—' }}</td>
+              <td class="actions-cell">
+                <button class="btn btn-ghost btn-sm" (click)="openEdit(c)">แก้ไข</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <!-- Confirm dialog: ลบลูกค้า -->
+  @if (confirmDelete()) {
+    <app-confirm-dialog icon="⚠️" title="ลบลูกค้า?" confirmLabel="ลบลูกค้า"
+      (confirmed)="deleteCustomer()"
+      (cancelled)="confirmDelete.set(false)">
+      ข้อมูลลูกค้าจะถูกลบถาวร ไม่สามารถกู้คืนได้
+    </app-confirm-dialog>
+  }
+
+  <!-- Panel สร้าง/แก้ไข -->
+  @if (panelOpen()) {
+    <div class="panel-backdrop" (click)="closePanel()"></div>
+    <div class="cust-panel">
+      <div class="panel-header">
+        <h2>{{ editId() ? 'แก้ไขลูกค้า' : 'เพิ่มลูกค้า' }}</h2>
+        <button class="btn btn-ghost btn-sm" (click)="closePanel()">✕</button>
+      </div>
+
+      <div class="panel-body">
+        <div class="cp-section-title">ข้อมูลบริษัท</div>
+        <div class="co-field">
+          <label class="form-label">ประเภทลูกค้า</label>
+          <select class="form-input" [(ngModel)]="form.type" name="type">
+            @for (t of customerTypes; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="co-field">
+          <label class="form-label">ชื่อบริษัท / ลูกค้า <span class="form-label-required">*</span></label>
+          <input class="form-input" [(ngModel)]="form.name" name="name" placeholder="บริษัท ABC จำกัด" />
+        </div>
+        <div class="cp-row-2">
+          <div class="co-field">
+            <label class="form-label">เลขผู้เสียภาษี</label>
+            <input class="form-input mono" [(ngModel)]="form.taxId" name="taxId"
+              placeholder="0105xxxxxxxxx" maxlength="13" />
+          </div>
+          <div class="co-field">
+            <label class="form-label">สาขา</label>
+            <input class="form-input" [(ngModel)]="form.branch" name="branch"
+              placeholder="สำนักงานใหญ่" />
+          </div>
+        </div>
+
+        <div class="cp-section-title">ติดต่อ</div>
+        <div class="co-field">
+          <label class="form-label">ผู้ติดต่อ</label>
+          <input class="form-input" [(ngModel)]="form.contactPerson" name="contactPerson"
+            placeholder="ชื่อผู้ประสานงาน" />
+        </div>
+        <div class="cp-row-2">
+          <div class="co-field">
+            <label class="form-label">โทรศัพท์</label>
+            <input class="form-input" [(ngModel)]="form.phone" name="phone"
+              placeholder="02-000-0000" />
+          </div>
+          <div class="co-field">
+            <label class="form-label">อีเมล</label>
+            <input class="form-input" type="email" [(ngModel)]="form.email" name="email"
+              placeholder="contact@example.com" />
+          </div>
+        </div>
+        <div class="co-field">
+          <label class="form-label">ที่อยู่</label>
+          <textarea class="form-input" [(ngModel)]="form.address" name="address" rows="3"
+            placeholder="เลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์"
+            style="resize:vertical; height:auto"></textarea>
+        </div>
+
+        <div class="cp-section-title">เงื่อนไขทางการเงิน</div>
+        <div class="cp-row-2">
+          <div class="co-field">
+            <label class="form-label">เครดิต (วัน)</label>
+            <input class="form-input" type="number" [(ngModel)]="form.creditDays" name="creditDays"
+              min="0" placeholder="30" />
+          </div>
+          <div class="co-field">
+            <label class="form-label">อัตรา WHT ที่หักเรา (%)</label>
+            <select class="form-input" [(ngModel)]="form.whtRate" name="whtRate">
+              @for (r of whtRates; track r) {
+                <option [ngValue]="r">{{ r == null ? 'ไม่หัก' : r + '%' }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        @if (editId()) {
+          <div class="cust-delete-row">
+            <button class="btn btn-ghost btn-sm danger-text"
+              (click)="confirmDelete.set(true)">ลบลูกค้านี้</button>
+          </div>
+        }
+      </div>
+
+      <div class="panel-footer">
+        <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+          @if (saving()) { <span class="spinner-sm"></span> } บันทึก
+        </button>
+        <button class="btn btn-secondary" (click)="closePanel()">ยกเลิก</button>
+      </div>
+    </div>
+  }
+}

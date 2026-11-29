@@ -1,0 +1,262 @@
+<div class="page-header">
+  <h1>รายรับ-รายจ่าย</h1>
+  <button class="btn btn-primary btn-sm" (click)="openCreate()">+ บันทึกรายการ</button>
+</div>
+
+<!-- Summary cards -->
+<div class="sum-grid">
+  <div class="sum-card">
+    <div class="sum-label">รายรับ</div>
+    <div class="sum-value c-income">{{ fmt(totalIncome()) }}</div>
+    <div class="sum-unit">บาท</div>
+  </div>
+  <div class="sum-card">
+    <div class="sum-label">รายจ่าย</div>
+    <div class="sum-value c-expense">{{ fmt(totalExpense()) }}</div>
+    <div class="sum-unit">บาท</div>
+  </div>
+  <div class="sum-card">
+    <div class="sum-label">คงเหลือ</div>
+    <div class="sum-value" [class.c-net-neg]="netBalance < 0" [class.c-income]="netBalance > 0">{{ fmt(netBalance) }}</div>
+    <div class="sum-unit">บาท</div>
+  </div>
+</div>
+
+<!-- Year + Month filter -->
+<div class="cf-filters">
+
+  <!-- Year pills -->
+  <div class="cf-year-row">
+    <button class="year-pill" [class.active]="yearFilter() === ''"
+      (click)="selectYear('')">ทั้งหมด</button>
+    @for (y of uniqueYears(); track y) {
+      <button class="year-pill" [class.active]="yearFilter() === y"
+        (click)="selectYear(y)">{{ y }}</button>
+    }
+  </div>
+
+  <!-- Month pills (แสดงเมื่อเลือกปี) -->
+  @if (yearFilter()) {
+    <div class="cf-month-row">
+      @for (m of months; track $index) {
+        <button class="month-pill"
+          [class.active]="monthFilter() === $index + 1"
+          [class.has-data]="hasDataInMonth($index + 1)"
+          (click)="selectMonth($index + 1)">{{ m }}</button>
+      }
+    </div>
+  }
+
+  <!-- Type + Search -->
+  <div class="cf-search-row">
+    <div class="type-pills">
+      <button class="type-pill" [class.active]="typeFilter === ''"        (click)="onTypeChange('')">ทั้งหมด</button>
+      <button class="type-pill income"  [class.active]="typeFilter === 'INCOME'"  (click)="onTypeChange('INCOME')">รายรับ</button>
+      <button class="type-pill expense" [class.active]="typeFilter === 'EXPENSE'" (click)="onTypeChange('EXPENSE')">รายจ่าย</button>
+    </div>
+    <input class="form-input search-input" [(ngModel)]="search" (ngModelChange)="onSearchChange()" placeholder="ค้นหา..." />
+  </div>
+</div>
+
+<!-- Table -->
+@if (loading()) {
+  <div class="loading-row">กำลังโหลด...</div>
+} @else {
+  <div class="section-card" style="padding:0;overflow:hidden">
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+    <table class="data-table cf-table">
+      <thead>
+        <tr>
+          <th>วันที่</th>
+          <th>หมวด</th>
+          <th>รายละเอียด</th>
+          <th class="num-col">ยอด (บาท)</th>
+          <th class="num-col">WHT</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (filteredRows.length === 0) {
+          <tr><td colspan="6" class="empty-cell">ไม่มีรายการ</td></tr>
+        }
+        @for (row of filteredRows; track row.id) {
+          <tr>
+            <td class="date-col">
+              <div class="date-main">{{ fmtDate(row.date) }}</div>
+              <div class="date-sub">{{ row.paymentMethod === 'CASH' ? 'เงินสด' : row.paymentMethod === 'PROMPTPAY' ? 'พร้อมเพย์' : 'โอนเงิน' }}</div>
+            </td>
+            <td>
+              <span class="type-badge" [class.income]="row.type==='INCOME'" [class.expense]="row.type==='EXPENSE'">
+                {{ row.type === 'INCOME' ? 'รับ' : 'จ่าย' }}
+              </span>
+              <span class="category-text">{{ row.category ?? '—' }}</span>
+            </td>
+            <td class="desc-col">
+              <div class="desc-main">{{ row.description || '—' }}</div>
+              @if (row.refNumber) {
+                <div class="desc-sub mono">{{ row.refNumber }}</div>
+              }
+            </td>
+            <td class="num-col">
+              <span [class.amt-income]="row.type==='INCOME'" [class.amt-expense]="row.type==='EXPENSE'">
+                {{ row.type === 'INCOME' ? '+' : '-' }}{{ fmt(row.amount) }}
+              </span>
+            </td>
+            <td class="num-col">
+              @if (row.whtAmount && +row.whtAmount > 0) {
+                <span class="wht-text">{{ fmt(row.whtAmount) }}</span>
+              } @else { <span class="text-muted">—</span> }
+            </td>
+            <td class="action-col">
+              @if (!row.documentId) {
+                <button class="btn-icon" (click)="openEdit(row)" title="แก้ไข">✎</button>
+                <button class="btn-icon danger" (click)="confirmDelete(row.id)" title="ลบ">✕</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  @if (totalPages() > 1) {
+    <div class="cf-pagination">
+      <span class="page-info">{{ (page()-1)*pageSize+1 }}–{{ [page()*pageSize, total()].sort((a,b)=>a-b)[0] }} จาก {{ total() }} รายการ</span>
+      <div class="page-nav">
+        <button class="btn btn-ghost btn-sm" (click)="goPage(page()-1)" [disabled]="page()===1">‹</button>
+        @for (p of pagesArray(); track p) {
+          <button class="btn btn-sm" [class.btn-primary]="p===page()" [class.btn-ghost]="p!==page()" (click)="goPage(p)">{{ p }}</button>
+        }
+        <button class="btn btn-ghost btn-sm" (click)="goPage(page()+1)" [disabled]="page()===totalPages()">›</button>
+      </div>
+    </div>
+  }
+}
+
+<!-- Confirm delete dialog -->
+@if (confirmDeleteId) {
+  <app-confirm-dialog
+    title="ลบรายการนี้?"
+    confirmLabel="ลบ"
+    (confirmed)="doDelete()"
+    (cancelled)="cancelDelete()">
+    ข้อมูลจะหายถาวร ไม่สามารถกู้คืนได้
+  </app-confirm-dialog>
+}
+
+<!-- Form panel -->
+@if (showForm()) {
+  <div class="panel-overlay" (click)="closeForm()"></div>
+  <div class="form-panel panel-header-footer">
+    <div class="panel-header">
+      <h2>{{ editingId ? 'แก้ไขรายการ' : 'บันทึกรายการใหม่' }}</h2>
+      <button class="btn-icon" (click)="closeForm()">✕</button>
+    </div>
+
+    <div class="panel-body">
+      <!-- Type toggle -->
+      <div class="type-toggle">
+        <button class="toggle-btn" [class.active]="form.type==='INCOME'"
+          (click)="form.type='INCOME'; form.category=''">
+          <span class="tb-dot"></span> รายรับ
+        </button>
+        <button class="toggle-btn" [class.active]="form.type==='EXPENSE'"
+          (click)="form.type='EXPENSE'; form.category=''">
+          <span class="tb-dot"></span> รายจ่าย
+        </button>
+      </div>
+
+      <!-- ข้อมูลรายการ -->
+      <div class="cf-section">
+        <div class="cf-section-title">ข้อมูลรายการ</div>
+        <div class="form-row-2">
+          <div>
+            <label class="form-label">วันที่</label>
+            <app-date-picker [(ngModel)]="form.date" name="date"></app-date-picker>
+          </div>
+          <div>
+            <label class="form-label">หมวดหมู่</label>
+            <select class="form-input" [(ngModel)]="form.category" name="category">
+              <option value="">— เลือก —</option>
+              @for (c of categories; track c) {
+                <option [value]="c">{{ c }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="form-row-full">
+          <label class="form-label">รายละเอียด</label>
+          <input class="form-input" [(ngModel)]="form.description" name="description" placeholder="คำอธิบายรายการ" />
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="form-label">ยอดเงิน (บาท)</label>
+            <input class="form-input mono" type="number" [(ngModel)]="form.amount" name="amount"
+              (ngModelChange)="onAmountChange()" step="0.01" />
+          </div>
+          <div>
+            <label class="form-label">VAT ขาเข้า (บาท)</label>
+            <input class="form-input mono" type="number" [(ngModel)]="form.vatAmount" name="vatAmount"
+              placeholder="0.00" step="0.01" />
+          </div>
+        </div>
+      </div>
+
+      <!-- WHT (เฉพาะรายจ่าย) -->
+      @if (form.type === 'EXPENSE') {
+        <div class="cf-section">
+          <div class="cf-section-title">หัก ณ ที่จ่าย</div>
+          <div class="form-row-2">
+            <div>
+              <label class="form-label">อัตรา %</label>
+              <select class="form-input" [(ngModel)]="form.whtRate" name="whtRate" (ngModelChange)="onWhtRateChange()">
+                <option [ngValue]="null">ไม่มี</option>
+                @for (r of whtRates; track r) {
+                  <option [ngValue]="r">{{ r }}%</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="form-label">ยอดหัก (บาท)</label>
+              <input class="form-input mono" type="number" [(ngModel)]="form.whtAmount" name="whtAmount"
+                placeholder="คำนวณอัตโนมัติ" step="0.01" />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div>
+              <label class="form-label">เลข 50 ทวิ (TX...)</label>
+              <input class="form-input mono" [(ngModel)]="form.whtDocNumber" name="whtDocNumber" placeholder="TX68001" />
+            </div>
+            <div>
+              <label class="form-label">เลขใบสำคัญจ่าย (PV...)</label>
+              <input class="form-input mono" [(ngModel)]="form.refNumber" name="refNumber" placeholder="PV68001" />
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- การชำระเงิน -->
+      <div class="cf-section">
+        <div class="cf-section-title">การชำระเงิน</div>
+        <div class="form-row-2">
+          <div>
+            <label class="form-label">วิธีชำระ</label>
+            <select class="form-input" [(ngModel)]="form.paymentMethod" name="paymentMethod">
+              @for (m of payMethods; track m) {
+                <option [value]="m">{{ payLabels[m] }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-footer">
+      <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+        @if (saving()) { <span class="spinner-sm"></span> } {{ saving() ? 'กำลังบันทึก...' : 'บันทึก' }}
+      </button>
+      <button class="btn btn-secondary" (click)="closeForm()">ยกเลิก</button>
+    </div>
+  </div>
+}

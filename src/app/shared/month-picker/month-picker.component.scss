@@ -1,0 +1,54 @@
+.mp-wrap { position: relative; display: block; }
+
+.mp-trigger {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--surface); cursor: pointer;
+  font-size: 0.875rem; color: var(--text);
+  transition: border-color .15s, box-shadow .15s;
+  user-select: none; min-height: 38px; box-sizing: border-box;
+
+  &:hover, &.mp-open { border-color: var(--brand); }
+  &.mp-open { box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+  &.mp-disabled { opacity: .6; cursor: not-allowed; }
+}
+
+.mp-placeholder { color: var(--text-muted); }
+
+.mp-icon {
+  width: 15px; height: 15px; color: var(--text-muted); flex-shrink: 0; margin-left: 8px;
+}
+
+.mp-popup {
+  z-index: 600;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.14);
+  padding: 10px;
+  width: 220px;
+}
+
+.mp-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+}
+.mp-nav {
+  width: 28px; height: 28px; background: none; border: none;
+  border-radius: 6px; cursor: pointer; font-size: 1.1rem; color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center; transition: background .1s;
+  &:hover { background: var(--bg); color: var(--text); }
+}
+.mp-year-label { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+
+.mp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+
+.mp-month-cell {
+  padding: 8px 4px; text-align: center; font-size: 0.8rem;
+  border: none; background: none; border-radius: 6px;
+  cursor: pointer; color: var(--text); transition: background .1s;
+
+  &:hover:not(.mp-selected) { background: var(--bg); }
+  &.mp-current { font-weight: 700; color: var(--brand); }
+  &.mp-selected { background: var(--brand); color: #fff; font-weight: 600; }
+}
