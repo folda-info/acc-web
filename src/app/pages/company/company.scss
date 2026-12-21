@@ -1,70 +1,197 @@
+.co-sub {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
 .loading-row {
   color: var(--text-muted);
   padding: 24px 0;
+}
+
+.co-readonly {
+  max-width: 1100px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: #fef9c3;
+  color: #854d0e;
+  font-size: 0.85rem;
+}
+
+.co-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  max-width: 1100px;
+  align-items: start;
+  padding-bottom: 88px;
+
+  @media (max-width: 960px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .co-form {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .co-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 20px 24px;
+  padding: 20px 24px 22px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+
+  @media (max-width: 600px) { padding: 16px; }
 }
 
-.co-section-title {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--brand);
-  padding-bottom: 10px;
+.co-head {
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--border);
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--brand);
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
 }
 
-.co-section-hint {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  margin: -6px 0 4px;
+.co-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+
+  @media (max-width: 600px) { grid-template-columns: minmax(0, 1fr); }
 }
+
+.co-span { grid-column: 1 / -1; }
 
 .co-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
-.co-name-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr 150px;
-  gap: 12px;
-  @media (max-width: 600px) { grid-template-columns: 1fr; }
-}
-
-.co-row-cards {
-  display: grid;
-  grid-template-columns: 220px 1fr;
-  gap: 16px;
-  align-items: start;
-  @media (max-width: 600px) { grid-template-columns: 1fr; }
-}
+.req { color: var(--danger); }
 
 .form-label-hint {
   font-weight: 400;
   font-size: 0.72rem;
   color: var(--text-muted);
-  letter-spacing: 0;
-  text-transform: none;
   margin-left: 4px;
 }
 
-.co-actions {
-  padding-top: 4px;
+.co-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.co-err {
+  font-size: 0.75rem;
+  color: var(--danger);
+}
+
+.form-input.is-invalid {
+  border-color: var(--danger);
+}
+
+.mono { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+
+.co-deposit {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 0.85rem;
+
+  &.is-empty {
+    background: #fef2f2;
+    color: #991b1b;
+  }
+}
+
+.co-preview {
+  position: sticky;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  @media (max-width: 960px) { display: none; }
+}
+
+.co-preview-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.co-paper {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  padding: 14px 16px;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: #111827;
+  overflow-wrap: anywhere;
+}
+
+.co-p-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.co-p-en {
+  font-weight: 600;
+}
+
+.co-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  max-width: 1100px;
+  margin-top: -72px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.co-savebar-text {
+  margin-right: auto;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.co-last {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
 }

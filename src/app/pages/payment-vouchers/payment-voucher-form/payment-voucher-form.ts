@@ -5,6 +5,8 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ApiService } from '../../../services/api.service';
 import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
+import { ymd } from '../../../shared/be';
+import { DatePickerComponent } from '../../../shared/date-picker/date-picker.component';
 
 interface Payee { id: string; name: string; taxId?: string; address?: string; whtType?: string; }
 interface PVLine { description: string; amount: number; whtRate?: number | null; whtAmount?: number | null; }
@@ -15,7 +17,7 @@ function emptyForm() {
     description: '', amount: 0,
     vatRate: null as number | null, vatAmount: null as number | null,
     whtRate: null as number | null, whtAmount: null as number | null,
-    whtDocNumber: '', netAmount: 0, paymentDate: new Date().toISOString().split('T')[0],
+    whtDocNumber: '', netAmount: 0, paymentDate: ymd(),
     paymentMethod: 'TRANSFER', bankRef: '', status: 'DRAFT',
     expenseCategory: '',
     lines: [] as PVLine[],
@@ -25,7 +27,7 @@ function emptyForm() {
 @Component({
   selector: 'app-payment-voucher-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatSnackBarModule, ConfirmDialogComponent],
+  imports: [CommonModule, FormsModule, MatSnackBarModule, ConfirmDialogComponent, DatePickerComponent],
   templateUrl: './payment-voucher-form.html',
   styleUrl: './payment-voucher-form.scss',
 })
@@ -102,7 +104,7 @@ export class PaymentVoucherFormPage implements OnInit {
           vatRate: pv.vatRate ? +pv.vatRate : null, vatAmount: pv.vatAmount ? +pv.vatAmount : null,
           whtRate: pv.whtRate ? +pv.whtRate : null, whtAmount: pv.whtAmount ? +pv.whtAmount : null,
           whtDocNumber: pv.whtDocNumber ?? '', netAmount: +pv.netAmount,
-          paymentDate: pv.paymentDate?.split('T')[0] ?? new Date().toISOString().split('T')[0],
+          paymentDate: pv.paymentDate?.split('T')[0] ?? ymd(),
           paymentMethod: pv.paymentMethod, bankRef: pv.bankRef ?? '', status: pv.status,
           expenseCategory: pv.expenseCategory ?? '',
           lines: (pv.lines ?? []).map((l: any) => ({
@@ -114,6 +116,7 @@ export class PaymentVoucherFormPage implements OnInit {
         this.isPaid.set(pv.status === 'PAID');
         this.isVoid.set(pv.status === 'VOID');
         this.hasWht.set(!!pv.whtAmount);
+        this.savedSnap = JSON.stringify(this.form);
         this.loading.set(false);
       },
       error: () => { this.loading.set(false); this.snack.open('โหลดข้อมูลไม่ได้', '', { duration: 3000 }); this.back(); },
@@ -190,9 +193,17 @@ export class PaymentVoucherFormPage implements OnInit {
     });
   }
 
+  private savedSnap = '';
+  get dirty() { return !!this.editId() && this.savedSnap !== '' && JSON.stringify(this.form) !== this.savedSnap; }
+
   pay() {
     const id = this.editId();
     if (!id || this.saving()) return;
+    if (this.dirty) {
+      this.confirmPayOpen.set(false);
+      this.snack.open('มีการแก้ไขที่ยังไม่บันทึก กด "บันทึก" ก่อนจ่ายเงิน', '', { duration: 3500 });
+      return;
+    }
     this.saving.set(true);
     this.api.patch(`/payment-vouchers/${id}/pay`, {}).subscribe({
       next: () => { this.saving.set(false); this.confirmPayOpen.set(false); this.snack.open('บันทึกการจ่ายแล้ว', '', { duration: 2500 }); this.loadPv(id); },

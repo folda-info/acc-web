@@ -107,7 +107,7 @@
               }
             </div>
             <div class="close-action">
-              <button class="btn btn-danger" (click)="startClose()">ปิดงวด {{ period }}</button>
+              <button class="btn btn-danger" (click)="startClose()">ปิดงวด {{ periodLabel(period) }}</button>
             </div>
           </div>
         </div>
@@ -136,7 +136,7 @@
               </thead>
               <tbody>
                 @for (doc of d.documents; track doc.id; let i = $index) {
-                  <tr>
+                  <tr [class.row-void]="doc.status==='VOID'">
                     <td class="text-muted" style="text-align:center">{{ i + 1 }}</td>
                     <td><strong>{{ doc.documentNumber }}</strong></td>
                     <td class="text-muted">{{ doc.issueDate | beDate }}</td>
@@ -145,8 +145,8 @@
                     <td class="col-right">{{ +doc.subtotal | number:'1.2-2' }}</td>
                     <td class="col-right vat-cell">{{ +doc.vatAmount | number:'1.2-2' }}</td>
                     <td>
-                      <span class="badge" [class.badge-green]="doc.status==='PAID'" [class.badge-blue]="doc.status==='ISSUED'">
-                        {{ doc.status === 'PAID' ? 'ชำระแล้ว' : 'ออกเอกสารแล้ว' }}
+                      <span class="badge" [class.badge-green]="doc.status==='PAID' || (doc.isReceipt && doc.status==='ISSUED')" [class.badge-blue]="doc.status==='ISSUED' && !doc.isReceipt" [class.badge-red]="doc.status==='VOID'">
+                        {{ doc.status === 'VOID' ? 'ยกเลิก' : doc.status === 'PAID' || doc.isReceipt ? 'ชำระแล้ว' : 'ออกเอกสารแล้ว · รอรับเงิน' }}
                       </span>
                     </td>
                   </tr>
@@ -155,7 +155,7 @@
               <tfoot>
                 <tr class="totals-foot">
                   <td colspan="5" style="text-align:right; font-weight:600; color:var(--text-muted)">
-                    รวม {{ d.documentCount }} ใบ
+                    รวม {{ d.documentCount }} ใบ@if (d.voidCount) { · ยกเลิก {{ d.voidCount }} ใบ (ไม่นับยอด)}
                   </td>
                   <td class="col-right"><strong>{{ d.subtotalOutput | number:'1.2-2' }}</strong></td>
                   <td class="col-right vat-cell"><strong>{{ d.vatOutput | number:'1.2-2' }}</strong></td>
@@ -173,7 +173,7 @@
 }
 
 @if (confirmClose) {
-  <app-confirm-dialog icon="⚠️" [title]="'ปิดงวด ' + selected() + '?'" confirmLabel="ปิดงวด"
+  <app-confirm-dialog icon="⚠️" [title]="'ปิดงวด ' + periodLabel(selected()!) + '?'" confirmLabel="ปิดงวด"
     [loading]="closing()"
     (confirmed)="closePeriod()"
     (cancelled)="confirmClose = false">

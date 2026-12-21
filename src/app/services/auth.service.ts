@@ -4,13 +4,29 @@ import { tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface AuthUser {
-  id: string; username: string; name: string; role: string;
+  id: string; username: string; name: string; role: string; employeeId?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
   user = signal<AuthUser | null>(null);
+
+  constructor() {
+    const t = localStorage.getItem('acc_token');
+    if (t) {
+      try {
+        const b64 = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        const padded = b64 + '='.repeat((4 - b64.length % 4) % 4);
+        const p = JSON.parse(atob(padded));
+        if (p.exp * 1000 > Date.now()) {
+          this.user.set({ id: p.id, username: p.username, name: p.username, role: p.role });
+        } else {
+          localStorage.removeItem('acc_token');
+        }
+      } catch { localStorage.removeItem('acc_token'); }
+    }
+  }
 
   get token() { return localStorage.getItem('acc_token'); }
 
@@ -55,5 +71,15 @@ export class AuthService {
     this.user.set(null);
   }
 
-  isAuthenticated() { return !!this.token; }
+  isAuthenticated() {
+    const t = this.token;
+    if (!t) return false;
+    try {
+      const b64 = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = b64 + '='.repeat((4 - b64.length % 4) % 4);
+      const p = JSON.parse(atob(padded));
+      if (p.exp * 1000 <= Date.now()) { this.logout(); return false; }
+      return true;
+    } catch { this.logout(); return false; }
+  }
 }

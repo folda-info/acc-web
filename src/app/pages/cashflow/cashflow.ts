@@ -5,13 +5,14 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ApiService } from '../../services/api.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { DatePickerComponent } from '../../shared/date-picker/date-picker.component';
+import { ymd } from '../../shared/be';
 
 interface Transaction {
   id: string; type: string; category: string | null;
   amount: string; vatAmount: string | null;
   whtRate: string | null; whtAmount: string | null; whtDocNumber: string | null;
   netAmount: string | null; paymentMethod: string | null; refNumber: string | null;
-  date: string; period: string | null; description: string | null; documentId: string | null;
+  date: string; period: string | null; description: string | null; documentId: string | null; pvId?: string | null;
   createdAt: string;
 }
 
@@ -76,7 +77,7 @@ export class Cashflow implements OnInit {
     };
   }
 
-  today() { return new Date().toISOString().slice(0, 10); }
+  today() { return ymd(); }
 
   get categories() {
     return this.form.type === 'INCOME' ? this.incomeCategories() : this.expenseCategories();
@@ -166,11 +167,8 @@ export class Cashflow implements OnInit {
         this.rows.set(res.items ?? []);
         this.total.set(res.total ?? 0);
         this.totalPages.set(res.totalPages ?? 1);
-        // calc totals from full result set via summary cards
-        const inc = (res.items ?? []).filter((r: Transaction) => r.type === 'INCOME').reduce((s: number, r: Transaction) => s + +r.amount, 0);
-        const exp = (res.items ?? []).filter((r: Transaction) => r.type === 'EXPENSE').reduce((s: number, r: Transaction) => s + +r.amount, 0);
-        this.totalIncome.set(inc);
-        this.totalExpense.set(exp);
+        this.totalIncome.set(res.totals?.income ?? 0);
+        this.totalExpense.set(res.totals?.expense ?? 0);
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
@@ -243,6 +241,30 @@ export class Cashflow implements OnInit {
     const window = new Set([1, tp, cur - 1, cur, cur + 1].filter(p => p >= 1 && p <= tp));
     return [...window].sort((a, b) => a - b);
   }
+
+  private static TAX_LABEL: Record<string, string> = { WHT_PAYABLE: 'หัก ณ ที่จ่าย', VAT_INPUT: 'ภาษีซื้อ', WHT_FILED: 'นำส่ง ภ.ง.ด.' };
+  isCash(row: { type: string }) { return row.type === 'INCOME' || row.type === 'EXPENSE'; }
+  typeLabel(row: { type: string }) {
+    return row.type === 'INCOME' ? 'รับ' : row.type === 'EXPENSE' ? 'จ่าย' : Cashflow.TAX_LABEL[row.type] ?? row.type;
+  }
+
+  isPvPaid(row: Transaction) { return row.type === 'EXPENSE' && !!row.pvId && row.netAmount != null; }
+
+  cash(row: Transaction) { return this.isPvPaid(row) ? Number(row.netAmount) : Number(row.amount); }
+
+  pvBreakdown(row: Transaction) {
+    if (!this.isPvPaid(row)) return '';
+    const amt = Number(row.amount), wht = Number(row.whtAmount ?? 0);
+    const vat = Math.round((Number(row.netAmount) - amt + wht) * 100) / 100;
+    if (!vat && !wht) return '';
+    return [this.fmt(amt), vat ? `+ VAT ${this.fmt(vat)}` : '', wht ? `− หัก ณ ที่จ่าย ${this.fmt(wht)}` : ''].filter(Boolean).join(' ');
+  }
+
+  signed(row: Transaction) {
+    return (row.type === 'EXPENSE' ? -1 : 1) * this.cash(row);
+  }
+
+  abs(n: string | number) { return Math.abs(Number(n)); }
 
   fmt(n: string | number | null) {
     if (n == null) return '—';

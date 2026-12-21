@@ -48,3 +48,7 @@
 label.disabled { opacity: 0.6; pointer-events: none; }
 
 .confirm-text { font-size: 0.875rem; color: var(--danger); font-weight: 500; }
+
+.pw-card { max-width: 420px; margin-top: 16px; display: flex; flex-direction: column; gap: 6px; .btn { align-self: flex-start; margin-top: 8px; } }
+.pw-title { font-size: 1rem; margin: 0 0 6px; }
+.pw-hint { font-size: .8rem; color: var(--text-muted); &.is-error { color: var(--danger); } }

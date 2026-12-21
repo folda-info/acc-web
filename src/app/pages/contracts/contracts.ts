@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ApiService } from '../../services/api.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { ymd } from '../../shared/be';
+import { DatePickerComponent } from '../../shared/date-picker/date-picker.component';
 
 interface Customer { id: string; name: string; }
 interface Contract {
@@ -20,12 +22,12 @@ interface BnForm {
 }
 
 function emptyForm(): Partial<Contract> {
-  const today = new Date().toISOString().split('T')[0];
+  const today = ymd();
   const nextYear = new Date();
   nextYear.setFullYear(nextYear.getFullYear() + 1);
   return {
     name: '', type: 'MA', status: 'ACTIVE', customerId: '',
-    value: 0, startDate: today, endDate: nextYear.toISOString().split('T')[0],
+    value: 0, startDate: today, endDate: ymd(nextYear),
     billingCycle: 'MONTHLY', billingDay: 1, autoRenew: false, notes: '',
   };
 }
@@ -33,7 +35,7 @@ function emptyForm(): Partial<Contract> {
 @Component({
   selector: 'app-contracts',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, MatSnackBarModule, ConfirmDialogComponent],
+  imports: [CommonModule, FormsModule, RouterLink, MatSnackBarModule, ConfirmDialogComponent, DatePickerComponent],
   templateUrl: './contracts.html',
   styleUrl: './contracts.scss',
 })
@@ -153,9 +155,9 @@ export class ContractsPage implements OnInit {
   }
 
   emptyBnForm(): BnForm {
-    const today = new Date().toISOString().split('T')[0];
+    const today = ymd();
     const due = new Date(); due.setDate(due.getDate() + 30);
-    return { description: '', amount: 0, issueDate: today, dueDate: due.toISOString().split('T')[0], pricingType: 'EXCLUSIVE' };
+    return { description: '', amount: 0, issueDate: today, dueDate: ymd(due), pricingType: 'EXCLUSIVE' };
   }
 
   billingPeriodLabel(c: Contract): string {
@@ -217,7 +219,7 @@ export class ContractsPage implements OnInit {
       next: (doc: any) => {
         this.bnSaving.set(false);
         this.closeBnPanel();
-        this.snack.open(`สร้างใบวางบิล ${doc.documentNumber} แล้ว`, '', { duration: 3500 });
+        this.snack.open(`สร้างใบแจ้งหนี้ / วางบิล ${doc.documentNumber} แล้ว`, '', { duration: 3500 });
       },
       error: (e: any) => {
         this.bnSaving.set(false);

@@ -17,6 +17,7 @@ export const routes: Routes = [
       { path: 'documents/quotations',      loadComponent: () => import('./pages/documents/documents').then(m => m.Documents), data: { docType: 'QUOTATION' } },
       { path: 'documents/receipts',        loadComponent: () => import('./pages/documents/documents').then(m => m.Documents), data: { docType: 'RECEIPT' } },
       { path: 'documents/billing-notes',   loadComponent: () => import('./pages/documents/documents').then(m => m.Documents), data: { docType: 'BILLING_NOTE' } },
+      { path: 'documents/delivery-notes',  loadComponent: () => import('./pages/documents/documents').then(m => m.Documents), data: { docType: 'DELIVERY_NOTE' } },
       { path: 'documents/wht',          loadComponent: () => import('./pages/wht/wht').then(m => m.Wht) },
       { path: 'vat',       loadComponent: () => import('./pages/vat/vat').then(m => m.Vat) },
       { path: 'profile',   loadComponent: () => import('./pages/profile/profile').then(m => m.Profile) },

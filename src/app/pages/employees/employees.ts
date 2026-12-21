@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { forkJoin } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
 import { ApiService } from '../../services/api.service';
 import { ThaiAddressComponent } from '../../shared/thai-address/thai-address.component';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
@@ -30,6 +31,7 @@ export interface Employee {
   email: string;
   bankName: string;
   bankAccount: string;
+  bankAccountName: string;
   salary: number | null;
   signatureImage: string | null;
   isActive: boolean;
@@ -46,7 +48,7 @@ function emptyForm(): Partial<Employee> {
     prefix: '', firstName: '', lastName: '', position: '', department: '',
     employmentType: '',
     phone: '', email: '',
-    bankName: '', bankAccount: '',
+    bankName: '', bankAccount: '', bankAccountName: '',
     startDate: '', endDate: '', nationalId: '', birthDate: '',
     addressLine: '', subDistrict: '', district: '', province: '', zipCode: '',
     salary: null,
@@ -144,7 +146,7 @@ export class EmployeesPage implements OnInit {
       birthDate: e.birthDate ? e.birthDate.substring(0, 10) : '',
       nationalId: e.nationalId ?? '',
       phone: e.phone ?? '', email: e.email ?? '',
-      bankName: e.bankName ?? '', bankAccount: e.bankAccount ?? '',
+      bankName: e.bankName ?? '', bankAccount: e.bankAccount ?? '', bankAccountName: e.bankAccountName ?? '',
       addressLine: e.addressLine ?? '', subDistrict: e.subDistrict ?? '',
       district: e.district ?? '', province: e.province ?? '', zipCode: e.zipCode ?? '',
       salary: e.salary,
@@ -155,12 +157,45 @@ export class EmployeesPage implements OnInit {
 
   closePanel() { this.panelOpen.set(false); this.panelView.set('form'); this.confirmDeleteUser.set(false); }
 
+  private auth = inject(AuthService);
+  get canManage() { return ['ADMIN', 'DIRECTOR'].includes(this.auth.user()?.role ?? ''); }
+  get isAdmin() { return this.auth.user()?.role === 'ADMIN'; }
+  get canSeePrivate() { return this.canManage || this.isOwn; }
+  get isOwn() {
+    const me = this.auth.user()?.id;
+    return !!me && !!this.editId() && this.users().some(u => u.id === me && u.employeeId === this.editId());
+  }
+
+  get ownerName() {
+    const f = this.form;
+    return `${f.prefix ?? ''}${f.firstName ?? ''} ${f.lastName ?? ''}`.trim();
+  }
+
+  private normName(v: string) {
+    return v.replace(/^(นางสาว|น\.ส\.|นาง|นาย|ด\.ช\.|ด\.ญ\.|mrs\.?|mr\.?|ms\.?|miss)\s*/i, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  get accountNotOwner() {
+    const n = (this.form.bankAccountName ?? '').trim();
+    return !!n && !!this.form.firstName && this.normName(n) !== this.normName(this.ownerName);
+  }
+
+  get bankError(): string {
+    const name = (this.form.bankName ?? '').trim(), acc = (this.form.bankAccount ?? '').trim();
+    if (name && !acc) return 'กรุณากรอกเลขบัญชี';
+    if (!name && acc) return 'กรุณาเลือกธนาคาร';
+    return '';
+  }
+
   save() {
     if (this.saving()) return;
+    if (this.bankError) { this.snack.open(this.bankError, '', { duration: 3000 }); return; }
     this.saving.set(true);
     const id = this.editId();
+    const hasAcc = !!(this.form.bankAccount ?? '').trim();
     const payload = {
       ...this.form,
+      bankAccountName: hasAcc ? ((this.form.bankAccountName ?? '').trim() || this.ownerName) : '',
       startDate: this.form.startDate || null,
       endDate:   this.form.endDate   || null,
     };
@@ -174,8 +209,8 @@ export class EmployeesPage implements OnInit {
         this.panelOpen.set(false);
         this.load();
       },
-      error: () => {
-        this.snack.open('เกิดข้อผิดพลาด', '', { duration: 3000 });
+      error: (e) => {
+        this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 3000 });
         this.saving.set(false);
       },
     });

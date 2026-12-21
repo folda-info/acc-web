@@ -93,6 +93,11 @@ export class Customers implements OnInit {
       this.snack.open('กรุณากรอกชื่อบริษัท / ลูกค้า', '', { duration: 3000 });
       return;
     }
+    const tax = (this.form.taxId ?? '').replace(/\D/g, '');
+    if (tax && tax.length !== 13) {
+      this.snack.open('เลขผู้เสียภาษีต้องเป็นตัวเลข 13 หลัก', '', { duration: 3000 });
+      return;
+    }
     this.saving.set(true);
     const id = this.editId();
     const req = id
@@ -105,8 +110,8 @@ export class Customers implements OnInit {
         this.panelOpen.set(false);
         this.load();
       },
-      error: () => {
-        this.snack.open('เกิดข้อผิดพลาด', '', { duration: 3000 });
+      error: (e) => {
+        this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 3500 });
         this.saving.set(false);
       },
     });
@@ -122,7 +127,10 @@ export class Customers implements OnInit {
         this.panelOpen.set(false);
         this.snack.open('ลบลูกค้าแล้ว', '', { duration: 2500 });
       },
-      error: () => this.snack.open('เกิดข้อผิดพลาด', '', { duration: 3000 }),
+      error: (e) => {
+        this.confirmDelete.set(false);
+        this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 4000 });
+      },
     });
   }
 }

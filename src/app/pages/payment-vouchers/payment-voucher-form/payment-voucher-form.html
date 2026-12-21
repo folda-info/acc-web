@@ -111,7 +111,7 @@
           <div class="field-row">
             <div class="field">
               <label class="label">วันที่จ่าย</label>
-              <input class="input" type="date" [(ngModel)]="form.paymentDate" name="paymentDate">
+              <app-date-picker [(ngModel)]="form.paymentDate" name="paymentDate"></app-date-picker>
             </div>
             <div class="field">
               <label class="label">วิธีชำระ</label>
@@ -230,7 +230,8 @@
 @if (confirmPayOpen()) {
   <app-confirm-dialog title="บันทึกการจ่ายเงิน?" confirmLabel="ยืนยันจ่าย" confirmClass="btn-primary"
     (confirmed)="pay()" (cancelled)="confirmPayOpen.set(false)">
-    ยืนยันว่าได้จ่ายเงินตามใบสำคัญจ่ายนี้แล้ว?
+    ยืนยันว่าได้จ่าย <b>{{ form.netAmount | number:'1.2-2' }} บาท</b> ให้ <b>{{ form.payeeName }}</b> แล้ว?
+    @if (dirty) { <div style="color:var(--danger);margin-top:6px">มีการแก้ไขที่ยังไม่บันทึก — กดบันทึกก่อน</div> }
   </app-confirm-dialog>
 }
 

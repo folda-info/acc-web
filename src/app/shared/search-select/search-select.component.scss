@@ -1,0 +1,18 @@
+:host { display: block; }
+.ss { position: relative; }
+.ss-input { width: 100%; padding-right: 28px; cursor: pointer; &:focus { cursor: text; } }
+.ss-caret { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; font-size: .8rem; }
+.ss-drop {
+  position: absolute; top: calc(100% + 3px); left: 0; right: 0; z-index: 300;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 7px; box-shadow: var(--shadow);
+  min-width: 300px; max-height: 240px; overflow-y: auto;
+}
+.ss-opt {
+  display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left;
+  padding: 7px 12px; font: inherit; font-size: .875rem; background: none; border: none; cursor: pointer; color: var(--text);
+  &.active { background: var(--brand-50); }
+  &.selected .ss-label { color: var(--brand); font-weight: 600; }
+}
+.ss-empty { color: var(--text-muted); }
+.ss-sub { color: var(--text-muted); font-size: .8rem; white-space: nowrap; }
+.ss-none { padding: 10px 12px; font-size: .875rem; color: var(--text-muted); text-align: center; }

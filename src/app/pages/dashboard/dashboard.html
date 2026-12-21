@@ -10,7 +10,7 @@
       <div class="sum-unit">บริษัท</div>
     </div>
     <div class="sum-card">
-      <div class="sum-label">เอกสารเดือนนี้</div>
+      <div class="sum-label">เอกสารเดือนนี้ (ไม่รวมยกเลิก)</div>
       <div class="sum-value">{{ stats().docsThisMonth }}</div>
       <div class="sum-unit">รายการ</div>
     </div>
@@ -31,7 +31,7 @@
   <div class="section-card">
     <div class="recent-header">
       <h2>เอกสารล่าสุด</h2>
-      <a routerLink="/documents/tax-invoices" class="btn btn-ghost btn-sm">ดูทั้งหมด →</a>
+      <a routerLink="/documents/billing-notes" class="btn btn-ghost btn-sm">ไปหน้าใบแจ้งหนี้ →</a>
     </div>
     @if (recentDocs().length === 0) {
       <div class="empty-state">ยังไม่มีเอกสาร</div>
@@ -40,6 +40,7 @@
         <thead>
           <tr>
             <th>เลขที่</th>
+            <th>ประเภท</th>
             <th>ลูกค้า</th>
             <th class="col-right">ยอดรวม (บาท)</th>
             <th>สถานะ</th>
@@ -47,17 +48,18 @@
         </thead>
         <tbody>
           @for (d of recentDocs(); track d.documentNumber) {
-            <tr>
+            <tr class="row-link" (click)="open(d)">
               <td><strong>{{ d.documentNumber }}</strong></td>
+              <td style="color:var(--text-muted)">{{ kind(d) }}</td>
               <td style="color:var(--text-muted)">{{ d.customer?.name ?? '—' }}</td>
               <td class="col-right mono">{{ +d.total | number:'1.2-2' }}</td>
               <td>
                 <span class="badge"
                   [class.badge-gray]="d.status==='DRAFT'"
                   [class.badge-blue]="d.status==='ISSUED'"
-                  [class.badge-green]="d.status==='PAID'"
+                  [class.badge-green]="d.status==='PAID' || d.status==='DELIVERED'"
                   [class.badge-red]="d.status==='VOID'">
-                  {{ {DRAFT:'ร่าง',ISSUED:'ออกเอกสารแล้ว',PAID:'ชำระแล้ว',VOID:'ยกเลิก'}[d.status] ?? d.status }}
+                  {{ statusLabel(d) }}
                 </span>
               </td>
             </tr>

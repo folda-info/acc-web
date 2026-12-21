@@ -7,3 +7,6 @@
   margin-bottom: 16px;
   h2 { margin: 0; }
 }
+
+.row-link { cursor: pointer; &:hover td { background: var(--brand-50); } }
+.section-card { overflow-x: auto; }

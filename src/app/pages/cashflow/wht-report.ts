@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ApiService } from '../../services/api.service';
 import { DatePickerComponent } from '../../shared/date-picker/date-picker.component';
+import { ymd } from '../../shared/be';
 
 interface WhtPv {
   id: string; pvNumber: string; payeeName: string; payeeTaxId?: string;
@@ -87,7 +88,7 @@ export class WhtReport implements OnInit {
   }
 
   openFilingForm(period: string) {
-    this.fileForm = { date: new Date().toISOString().slice(0, 10), refNumber: '' };
+    this.fileForm = { date: ymd(), refNumber: '' };
     this.filingPeriod.set(period);
   }
 

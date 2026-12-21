@@ -86,7 +86,7 @@
               <td class="mono-text">{{ pv.pvNumber }}</td>
               <td class="mono-text">{{ pv.whtDocNumber ?? '—' }}</td>
               <td class="num mono-text">{{ fmt(pv.amount) }}</td>
-              <td class="num">{{ pv.whtRate ? pv.whtRate + '%' : '—' }}</td>
+              <td class="num">{{ pv.whtRate ? +pv.whtRate + '%' : (+pv.amount && +pv.whtAmount ? (+pv.whtAmount / +pv.amount * 100 | number:'1.0-2') + '%' : '—') }}</td>
               <td class="num mono-text wht-amount">{{ fmt(pv.whtAmount) }}</td>
             </tr>
           }

@@ -145,6 +145,7 @@
 .wht-amount { color: var(--warning, #d97706); font-weight: 500; }
 
 .total-row {
+  display: table-row;
   background: var(--bg);
   td {
     border-top: 2px solid var(--border);

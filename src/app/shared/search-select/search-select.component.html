@@ -1,0 +1,21 @@
+<div class="ss">
+  <input #box class="input ss-input" autocomplete="off"
+    [attr.name]="inputName() || null"
+    [value]="open() ? query() : selectedLabel()"
+    [placeholder]="open() ? (selectedLabel() || placeholder()) : (emptyLabel() || placeholder())"
+    [disabled]="disabled()"
+    (focus)="onFocus()" (blur)="onBlur()" (input)="onInput($event)" (keydown)="onKey($event, box)">
+  <span class="ss-caret">▾</span>
+  @if (open()) {
+    <div class="ss-drop">
+      @for (o of filtered(); track o.value; let i = $index) {
+        <button type="button" class="ss-opt" [class.active]="i === active()" [class.selected]="o.value === value()"
+          (mousedown)="$event.preventDefault(); pick(o, box)" (mouseenter)="active.set(i)">
+          <span class="ss-label" [class.ss-empty]="!o.value">{{ o.label }}</span>
+          @if (o.sub) { <span class="ss-sub">{{ o.sub }}</span> }
+        </button>
+      }
+      @if (filtered().length === 0) { <div class="ss-none">ไม่พบรายชื่อ</div> }
+    </div>
+  }
+</div>

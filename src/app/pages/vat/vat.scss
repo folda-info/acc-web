@@ -218,3 +218,6 @@
   .month-grid { grid-template-columns: repeat(2, 1fr); }
   .year-btn { padding: 4px 8px; font-size: 0.75rem; }
 }
+
+.row-void td { color: var(--text-muted); text-decoration: line-through; }
+.row-void td:last-child { text-decoration: none; }

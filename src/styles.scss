@@ -10,6 +10,13 @@ html { @include mat.all-component-themes($theme); }
 :root {
   --brand:    #0D1E5C;
   --brand-50: #eceef6;
+  --primary:  var(--brand);
+  --hover:    var(--brand-50);
+  --surface-2: #f8fafc;
+  --bg-hover: var(--brand-50);
+  --white:    #ffffff;
+  --blue:     #2563eb;
+  --text-secondary: var(--text-muted);
   --text:     #0f172a;
   --text-muted: #64748b;
   --bg:       #f1f5f9;

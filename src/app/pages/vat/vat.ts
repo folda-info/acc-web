@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ApiService } from '../../services/api.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
-import { toBE } from '../../shared/be';
+import { toBE, ymd } from '../../shared/be';
 import { BeDatePipe } from '../../shared/be-date.pipe';
 
 interface MonthCard {
@@ -16,7 +16,7 @@ interface MonthCard {
 }
 
 interface VatDoc {
-  id: string; documentNumber: string; issueDate: string; status: string;
+  id: string; documentNumber: string; issueDate: string; status: string; isReceipt?: boolean;
   subtotal: string; vatAmount: string;
   customer?: { name: string; taxId: string | null; branch: string | null };
 }
@@ -24,7 +24,7 @@ interface VatDoc {
 interface VatDetail {
   period: string; vatOutput: number; subtotalOutput: number;
   vatInputFromPV: number; vatInput: number; netPayable: number;
-  status: string; documentCount: number; documents: VatDoc[];
+  status: string; documentCount: number; voidCount?: number; documents: VatDoc[];
 }
 
 const MONTH_TH_SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.',
@@ -58,7 +58,7 @@ export class Vat implements OnInit {
 
   readonly monthNames = MONTH_TH_SHORT;
   readonly years = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 2 + i);
-  private readonly currentPeriod = new Date().toISOString().slice(0, 7); // YYYY-MM CE
+  private readonly currentPeriod = ymd().slice(0, 7); // YYYY-MM CE
 
   ngOnInit() { this.loadYear(); }
 
@@ -93,7 +93,7 @@ export class Vat implements OnInit {
     this.api.post(`/vat/${period}/close`, { vatInput: this.vatInputAmount }).subscribe({
       next: () => {
         this.closing.set(false);
-        this.snack.open(`ปิดงวด ${period} สำเร็จ`, '', { duration: 3000 });
+        this.snack.open(`ปิดงวด ${this.periodLabel(period)} สำเร็จ`, '', { duration: 3000 });
         this.loadYear();
         this.selectMonth(period);
       },
@@ -118,6 +118,11 @@ export class Vat implements OnInit {
     return period > this.currentPeriod;
   }
 
+  periodLabel(period: string) {
+    const [year, mo] = period.split('-');
+    return `${MONTH_TH_SHORT[+mo - 1]} ${+year + 543}`;
+  }
+
   downloadPdf() {
     const period = this.selected();
     if (!period) return;
@@ -137,7 +142,7 @@ export class Vat implements OnInit {
     const d = this.detail();
     if (!d || d.documents.length === 0) return;
     const BOM = '﻿';
-    const header = 'เลขที่ใบกำกับภาษี,วันที่ออก,ชื่อลูกค้า,เลขผู้เสียภาษี,สาขา,มูลค่าฐานภาษี,ภาษีมูลค่าเพิ่ม';
+    const header = 'เลขที่ใบกำกับภาษี,วันที่ออก,ชื่อลูกค้า,เลขผู้เสียภาษี,สาขา,มูลค่าฐานภาษี,ภาษีมูลค่าเพิ่ม,สถานะ';
     const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = d.documents.map(doc => {
       const date = doc.issueDate
@@ -146,7 +151,7 @@ export class Vat implements OnInit {
       return [
         doc.documentNumber, date,
         doc.customer?.name ?? '', doc.customer?.taxId ?? '', doc.customer?.branch ?? '',
-        doc.subtotal, doc.vatAmount,
+        doc.subtotal, doc.vatAmount, doc.status === 'VOID' ? 'ยกเลิก' : '',
       ].map(q).join(',');
     });
     const csv = BOM + [header, ...rows].join('\r\n');

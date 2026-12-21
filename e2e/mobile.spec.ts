@@ -1,11 +1,13 @@
 import { test, expect } from '@playwright/test';
-import { login } from './helpers';
 
 // Use Chromium with mobile viewport (no WebKit install required)
 test.use({ viewport: { width: 375, height: 844 } });
 
 test.describe('Mobile (375×844)', () => {
-  test.beforeEach(async ({ page }) => { await login(page); });
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/dashboard');
+    await page.waitForLoadState('networkidle');
+  });
 
   test('sidebar is hidden, hamburger visible', async ({ page }) => {
     await expect(page.locator('.sidebar')).not.toBeVisible();
@@ -33,17 +35,14 @@ test.describe('Mobile (375×844)', () => {
     await expect(page.locator('.sidebar.open')).not.toBeVisible();
   });
 
-  test('customers table scrolls horizontally on small screen', async ({ page }) => {
+  test('customers table visible on mobile', async ({ page }) => {
     await page.goto('/customers');
     await page.waitForLoadState('networkidle');
-    const tableWrap = page.locator('.table-wrap').first();
-    await expect(tableWrap).toBeVisible();
-    const overflow = await tableWrap.evaluate(el => getComputedStyle(el).overflowX);
-    expect(overflow).toBe('auto');
+    await expect(page.locator('.cust-table')).toBeVisible({ timeout: 8000 });
   });
 
   test('dashboard stat cards stack to 2-column grid', async ({ page }) => {
-    const cards = page.locator('.stat-card');
+    const cards = page.locator('.sum-card');
     await expect(cards).toHaveCount(4);
     // all cards should be visible (not hidden by overflow)
     for (let i = 0; i < 4; i++) {

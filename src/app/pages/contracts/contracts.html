@@ -80,7 +80,7 @@
   <div class="panel-backdrop" (click)="closeBnPanel()"></div>
   <div class="side-panel">
     <div class="panel-header">
-      <h2>ออกใบวางบิล</h2>
+      <h2>ออกใบแจ้งหนี้ / วางบิล</h2>
       <button class="btn btn-ghost btn-sm" (click)="closeBnPanel()">✕</button>
     </div>
     <div class="panel-body">
@@ -92,7 +92,7 @@
       }
       <div class="field">
         <label class="label">รายละเอียด *</label>
-        <input class="input" [(ngModel)]="bnForm.description" name="bnDesc" placeholder="รายละเอียดในใบวางบิล">
+        <input class="input" [(ngModel)]="bnForm.description" name="bnDesc" placeholder="รายละเอียดในใบแจ้งหนี้ / วางบิล">
       </div>
       <div class="field">
         <label class="label">ยอดเงิน (บาท) *</label>
@@ -108,17 +108,17 @@
       <div class="field-row">
         <div class="field">
           <label class="label">วันที่ออก</label>
-          <input class="input" type="date" [(ngModel)]="bnForm.issueDate" name="bnIssue">
+          <app-date-picker [(ngModel)]="bnForm.issueDate" name="bnIssue"></app-date-picker>
         </div>
         <div class="field">
           <label class="label">วันครบกำหนด</label>
-          <input class="input" type="date" [(ngModel)]="bnForm.dueDate" name="bnDue">
+          <app-date-picker [(ngModel)]="bnForm.dueDate" name="bnDue"></app-date-picker>
         </div>
       </div>
     </div>
     <div class="panel-footer">
       <button class="btn btn-primary" (click)="saveBN()" [disabled]="bnSaving()">
-        @if (bnSaving()) { <span class="spinner-sm"></span> } สร้างใบวางบิล
+        @if (bnSaving()) { <span class="spinner-sm"></span> } สร้างใบแจ้งหนี้ / วางบิล
       </button>
       <button class="btn btn-secondary" (click)="closeBnPanel()">ยกเลิก</button>
     </div>
@@ -178,11 +178,11 @@
       <div class="field-row">
         <div class="field">
           <label class="label">วันเริ่ม</label>
-          <input class="input" type="date" [(ngModel)]="form.startDate" name="startDate">
+          <app-date-picker [(ngModel)]="form.startDate" name="startDate"></app-date-picker>
         </div>
         <div class="field">
           <label class="label">วันสิ้นสุด</label>
-          <input class="input" type="date" [(ngModel)]="form.endDate" name="endDate">
+          <app-date-picker [(ngModel)]="form.endDate" name="endDate"></app-date-picker>
         </div>
       </div>
       <div class="field-row">

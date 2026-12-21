@@ -1,16 +1,18 @@
 import { test, expect } from '@playwright/test';
-import { login } from './helpers';
 
 test.describe('Dashboard', () => {
-  test.beforeEach(async ({ page }) => { await login(page); });
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/dashboard');
+    await page.waitForLoadState('networkidle');
+  });
 
   test('shows 4 stat cards', async ({ page }) => {
-    const cards = page.locator('.stat-card');
+    const cards = page.locator('.sum-card');
     await expect(cards).toHaveCount(4);
   });
 
   test('stat card labels are correct', async ({ page }) => {
-    const labels = page.locator('.stat-label');
+    const labels = page.locator('.sum-label');
     await expect(labels.nth(0)).toContainText('ลูกค้า');
     await expect(labels.nth(1)).toContainText('เอกสาร');
     await expect(labels.nth(2)).toContainText('VAT');
@@ -34,8 +36,8 @@ test.describe('Dashboard', () => {
     await expect(page.locator('.user-name')).toBeVisible();
   });
 
-  test('ดูทั้งหมด link navigates to documents', async ({ page }) => {
-    await page.locator('a', { hasText: 'ดูทั้งหมด' }).click();
+  test('ลิงก์ไปหน้าใบแจ้งหนี้', async ({ page }) => {
+    await page.locator('a', { hasText: 'ไปหน้าใบแจ้งหนี้' }).click();
     await expect(page).toHaveURL(/\/documents/);
   });
 });

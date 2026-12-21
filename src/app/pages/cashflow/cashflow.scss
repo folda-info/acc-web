@@ -210,3 +210,7 @@
   padding: 12px 4px 4px; font-size: 0.875rem; color: var(--text-muted);
 }
 .page-nav { display: flex; align-items: center; gap: 4px; }
+
+.type-badge.tax { background: var(--bg); color: var(--text-muted); border: 1px dashed var(--border); white-space: nowrap; }
+.amt-breakdown { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.amt-tax { color: var(--text-muted); font-family: monospace; }

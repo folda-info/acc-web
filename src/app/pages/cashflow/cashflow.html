@@ -86,8 +86,9 @@
               <div class="date-sub">{{ row.paymentMethod === 'CASH' ? 'เงินสด' : row.paymentMethod === 'PROMPTPAY' ? 'พร้อมเพย์' : 'โอนเงิน' }}</div>
             </td>
             <td>
-              <span class="type-badge" [class.income]="row.type==='INCOME'" [class.expense]="row.type==='EXPENSE'">
-                {{ row.type === 'INCOME' ? 'รับ' : 'จ่าย' }}
+              <span class="type-badge" [class.income]="row.type==='INCOME'" [class.expense]="row.type==='EXPENSE'" [class.tax]="!isCash(row)"
+                [title]="isCash(row) ? '' : 'รายการบันทึกภาษี ไม่นับในยอดรับ-จ่าย'">
+                {{ typeLabel(row) }}
               </span>
               <span class="category-text">{{ row.category ?? '—' }}</span>
             </td>
@@ -98,17 +99,24 @@
               }
             </td>
             <td class="num-col">
-              <span [class.amt-income]="row.type==='INCOME'" [class.amt-expense]="row.type==='EXPENSE'">
-                {{ row.type === 'INCOME' ? '+' : '-' }}{{ fmt(row.amount) }}
-              </span>
+              @if (isCash(row)) {
+                <span [class.amt-income]="signed(row) >= 0" [class.amt-expense]="signed(row) < 0">
+                  {{ signed(row) >= 0 ? '+' : '-' }}{{ fmt(abs(signed(row))) }}
+                </span>
+                @if (pvBreakdown(row); as bd) {
+                  <div class="amt-breakdown">{{ bd }}</div>
+                }
+              } @else {
+                <span class="amt-tax">{{ fmt(abs(row.amount)) }}</span>
+              }
             </td>
             <td class="num-col">
-              @if (row.whtAmount && +row.whtAmount > 0) {
+              @if (row.whtAmount && +row.whtAmount !== 0) {
                 <span class="wht-text">{{ fmt(row.whtAmount) }}</span>
               } @else { <span class="text-muted">—</span> }
             </td>
             <td class="action-col">
-              @if (!row.documentId) {
+              @if (!row.documentId && !row.pvId && isCash(row)) {
                 <button class="btn-icon" (click)="openEdit(row)" title="แก้ไข">✎</button>
                 <button class="btn-icon danger" (click)="confirmDelete(row.id)" title="ลบ">✕</button>
               }

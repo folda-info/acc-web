@@ -46,3 +46,5 @@ Thumbs.db
 # Playwright
 test-results/
 playwright-report/
+e2e/.auth/
+e2e/report/

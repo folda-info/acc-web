@@ -16,4 +16,16 @@
     </div>
     <p class="hint" style="margin-top:14px">ลายเซ็นและข้อมูลส่วนตัวแก้ไขได้ที่หน้า <a routerLink="/employees">บุคลากร</a></p>
   </div>
+
+  <form class="section-card pw-card" (submit)="$event.preventDefault(); changePassword()">
+    <h2 class="pw-title">เปลี่ยนรหัสผ่าน</h2>
+    <label class="label" for="pwCurrent">รหัสผ่านเดิม</label>
+    <input class="input" id="pwCurrent" type="password" name="pwCurrent" autocomplete="current-password" [(ngModel)]="pw.current">
+    <label class="label" for="pwNext">รหัสผ่านใหม่</label>
+    <input class="input" id="pwNext" type="password" name="pwNext" autocomplete="new-password" [(ngModel)]="pw.next">
+    <label class="label" for="pwConfirm">ยืนยันรหัสผ่านใหม่</label>
+    <input class="input" id="pwConfirm" type="password" name="pwConfirm" autocomplete="new-password" [(ngModel)]="pw.confirm">
+    <div class="pw-hint" [class.is-error]="pwError">{{ pwError || 'อย่างน้อย 8 ตัว มีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก และตัวเลข' }}</div>
+    <button class="btn btn-primary" type="submit" [disabled]="!canSave">{{ saving() ? 'กำลังบันทึก…' : 'เปลี่ยนรหัสผ่าน' }}</button>
+  </form>
 }

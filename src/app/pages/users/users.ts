@@ -8,7 +8,7 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dial
 interface User { id: string; username: string; name: string; role: string; signatureImage: string | null; }
 
 const ROLES = ['VIEWER', 'STAFF', 'DIRECTOR', 'ADMIN'];
-const ROLE_LABELS: Record<string, string> = { VIEWER: 'ดูอย่างเดียว', STAFF: 'เจ้าหน้าที่', DIRECTOR: 'กรรมการ', ADMIN: 'Admin' };
+const ROLE_LABELS: Record<string, string> = { VIEWER: 'ดูอย่างเดียว', STAFF: 'พนักงาน', DIRECTOR: 'กรรมการ', ADMIN: 'Admin' };
 
 function emptyForm() { return { name: '', username: '', password: '', role: 'STAFF' }; }
 

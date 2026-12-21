@@ -1,130 +1,174 @@
 <div class="page-header">
-  <h1>ข้อมูลบริษัท</h1>
+  <div>
+    <h1>ข้อมูลบริษัท</h1>
+    <p class="co-sub">ใช้พิมพ์หัวเอกสารทุกใบ (ใบเสนอราคา ใบแจ้งหนี้ ใบกำกับภาษี ใบเสร็จ) และบัญชีรับเงินตอนรับชำระ</p>
+    @if (lastEdit(); as e) {
+      <p class="co-last">แก้ไขล่าสุด {{ e.at | beDate:true }} น.@if (e.by) { โดย <strong>{{ e.by }}</strong>}</p>
+    }
+  </div>
 </div>
 
 @if (loading()) {
   <div class="loading-row">กำลังโหลด...</div>
 } @else {
-  <div class="co-form">
+  @if (!canEdit) {
+    <div class="co-readonly">ดูได้อย่างเดียว — แก้ข้อมูลบริษัทได้เฉพาะ Admin และกรรมการ</div>
+  }
+  <div class="co-layout">
+    <fieldset class="co-form" [disabled]="!canEdit">
 
-    <!-- ชื่อบริษัท -->
-    <div class="co-card">
-      <div class="co-section-title">ชื่อบริษัท</div>
-      <div class="co-name-row">
-        <div class="co-field">
-          <label class="form-label">ภาษาไทย</label>
-          <input class="form-input" [(ngModel)]="form.name" name="name" placeholder="บริษัท ตัวอย่าง จำกัด" />
+      <section class="co-card">
+        <header class="co-head">
+          <h2>ข้อมูลนิติบุคคล</h2>
+          <p>พิมพ์บนหัวเอกสารทุกใบ · ใบกำกับภาษีต้องมีครบ</p>
+        </header>
+        <div class="co-grid">
+          <div class="co-field">
+            <label class="form-label" for="co-name">ชื่อบริษัท (ไทย) <span class="req">*</span></label>
+            <input id="co-name" class="form-input" [class.is-invalid]="errors.name" [(ngModel)]="form.name" name="name" placeholder="บริษัท ตัวอย่าง จำกัด" />
+            @if (errors.name) { <span class="co-err">{{ errors.name }}</span> }
+          </div>
+          <div class="co-field">
+            <label class="form-label" for="co-nameEn">ชื่อบริษัท (อังกฤษ)</label>
+            <input id="co-nameEn" class="form-input" [(ngModel)]="form.nameEn" name="nameEn" placeholder="EXAMPLE CO., LTD." />
+          </div>
+          <div class="co-field">
+            <label class="form-label" for="co-taxId">เลขประจำตัวผู้เสียภาษี <span class="req">*</span></label>
+            <input id="co-taxId" class="form-input mono" [class.is-invalid]="errors.taxId" [(ngModel)]="form.taxId" name="taxId"
+              placeholder="0000000000000" maxlength="13" inputmode="numeric" />
+            @if (errors.taxId) { <span class="co-err">{{ errors.taxId }}</span> }
+          </div>
+          <div class="co-field">
+            <label class="form-label" for="co-branch">สาขา</label>
+            <input id="co-branch" class="form-input" [(ngModel)]="form.branch" name="branch" placeholder="สำนักงานใหญ่" />
+            <span class="co-hint">เว้นว่าง = พิมพ์ "สำนักงานใหญ่"</span>
+          </div>
+          <div class="co-field">
+            <label class="form-label" for="co-vatId">เลข VAT <span class="form-label-hint">(ถ้าต่างจากเลขผู้เสียภาษี)</span></label>
+            <input id="co-vatId" class="form-input mono" [class.is-invalid]="errors.vatId" [(ngModel)]="form.vatId" name="vatId"
+              placeholder="0000000000000" maxlength="13" inputmode="numeric" />
+            @if (errors.vatId) { <span class="co-err">{{ errors.vatId }}</span> }
+          </div>
         </div>
-        <div class="co-field">
-          <label class="form-label">English</label>
-          <input class="form-input" [(ngModel)]="form.nameEn" name="nameEn" placeholder="EXAMPLE CO., LTD." />
-        </div>
-        <div class="co-field co-branch">
-          <label class="form-label">สาขา</label>
-          <input class="form-input" [(ngModel)]="form.branch" name="branch" placeholder="สำนักงานใหญ่" />
-        </div>
-      </div>
-    </div>
+      </section>
 
-    <!-- ที่อยู่ -->
-    <div class="co-card">
-      <div class="co-section-title">ที่อยู่</div>
-      <div class="co-field">
-        <label class="form-label">บ้านเลขที่ / ถนน</label>
-        <input class="form-input" [(ngModel)]="form.addressLine" name="addressLine"
-          placeholder="123/4 ถนนสุขุมวิท" />
-      </div>
-      <app-thai-address
-        [province]="form.province ?? ''"
-        [district]="form.district ?? ''"
-        [subDistrict]="form.subDistrict ?? ''"
-        [zipCode]="form.zipCode ?? ''"
-        (provinceChange)="form.province = $event"
-        (districtChange)="form.district = $event"
-        (subDistrictChange)="form.subDistrict = $event"
-        (zipCodeChange)="form.zipCode = $event"
-      />
-      <div class="co-field">
-        <label class="form-label">
-          ที่อยู่ภาษาอังกฤษ
-          <span class="form-label-hint">(แสดงใน PDF)</span>
-        </label>
-        <input class="form-input" [(ngModel)]="form.addressEn" name="addressEn"
-          placeholder="123/4 Sukhumvit Rd., Khlong Tan, Khlong Toei, Bangkok 10110" />
-      </div>
-    </div>
+      <section class="co-card">
+        <header class="co-head">
+          <h2>ที่อยู่</h2>
+          <p>ที่อยู่ตามที่จดทะเบียน ภ.พ.20</p>
+        </header>
+        <div class="co-field">
+          <label class="form-label" for="co-addr">บ้านเลขที่ / ถนน <span class="req">*</span></label>
+          <input id="co-addr" class="form-input" [class.is-invalid]="errors.addressLine" [(ngModel)]="form.addressLine" name="addressLine" placeholder="123/4 ถนนสุขุมวิท" />
+          @if (errors.addressLine) { <span class="co-err">{{ errors.addressLine }}</span> }
+        </div>
+        @for (k of [addrKey]; track k) {
+          <app-thai-address
+            [province]="form.province"
+            [district]="form.district"
+            [subDistrict]="form.subDistrict"
+            [zipCode]="form.zipCode"
+            (provinceChange)="form.province = $event"
+            (districtChange)="form.district = $event"
+            (subDistrictChange)="form.subDistrict = $event"
+            (zipCodeChange)="form.zipCode = $event"
+          />
+        }
+        <div class="co-field">
+          <label class="form-label" for="co-addrEn">ที่อยู่ภาษาอังกฤษ <span class="form-label-hint">(ไม่บังคับ)</span></label>
+          <input id="co-addrEn" class="form-input" [(ngModel)]="form.addressEn" name="addressEn"
+            placeholder="123/4 Sukhumvit Rd., Khlong Tan, Khlong Toei, Bangkok 10110" />
+        </div>
+      </section>
 
-    <!-- ภาษี + ติดต่อ -->
-    <div class="co-row-cards">
-      <div class="co-card">
-        <div class="co-section-title">ภาษี</div>
-        <div class="co-field">
-          <label class="form-label">เลขประจำตัวผู้เสียภาษี</label>
-          <input class="form-input mono" [(ngModel)]="form.taxId" name="taxId"
-            placeholder="0000000000000" maxlength="13" />
+      <section class="co-card">
+        <header class="co-head">
+          <h2>ติดต่อ</h2>
+          <p>พิมพ์บนหัวเอกสาร</p>
+        </header>
+        <div class="co-grid">
+          <div class="co-field">
+            <label class="form-label" for="co-phone">โทรศัพท์</label>
+            <input id="co-phone" class="form-input" [(ngModel)]="form.phone" name="phone" placeholder="02-xxx-xxxx" inputmode="tel" />
+          </div>
+          <div class="co-field">
+            <label class="form-label" for="co-email">อีเมล</label>
+            <input id="co-email" class="form-input" [class.is-invalid]="errors.email" [(ngModel)]="form.email" name="email" type="email" placeholder="info@company.co.th" />
+            @if (errors.email) { <span class="co-err">{{ errors.email }}</span> }
+          </div>
+          <div class="co-field co-span">
+            <label class="form-label" for="co-web">เว็บไซต์</label>
+            <input id="co-web" class="form-input" [(ngModel)]="form.website" name="website" placeholder="https://company.co.th" />
+          </div>
         </div>
-        <div class="co-field">
-          <label class="form-label">
-            เลข VAT
-            <span class="form-label-hint">(ถ้าต่างจาก Tax ID)</span>
-          </label>
-          <input class="form-input mono" [(ngModel)]="form.vatId" name="vatId"
-            placeholder="0000000000000" maxlength="13" />
-        </div>
-      </div>
+      </section>
 
-      <div class="co-card">
-        <div class="co-section-title">ข้อมูลติดต่อ</div>
-        <div class="co-field">
-          <label class="form-label">โทรศัพท์</label>
-          <input class="form-input" [(ngModel)]="form.phone" name="phone" placeholder="02-xxx-xxxx" />
+      <section class="co-card">
+        <header class="co-head">
+          <h2>บัญชีรับเงิน</h2>
+          <p>พิมพ์บนใบแจ้งหนี้ และเป็นตัวเลือก "เข้าบัญชี" ตอนรับชำระแบบโอน</p>
+        </header>
+        <div class="co-grid">
+          <div class="co-field">
+            <label class="form-label" for="co-bank">ธนาคาร</label>
+            <input id="co-bank" class="form-input" [class.is-invalid]="errors.bankName" [(ngModel)]="form.bankName" name="bankName" placeholder="ธนาคารกสิกรไทย" />
+            @if (errors.bankName) { <span class="co-err">{{ errors.bankName }}</span> }
+          </div>
+          <div class="co-field">
+            <label class="form-label" for="co-bankBranch">สาขา</label>
+            <input id="co-bankBranch" class="form-input" [(ngModel)]="form.bankBranch" name="bankBranch" placeholder="สาขาสีลม" />
+          </div>
+          <div class="co-field">
+            <label class="form-label" for="co-acc">เลขบัญชี</label>
+            <input id="co-acc" class="form-input mono" [class.is-invalid]="errors.bankAccountNumber" [(ngModel)]="form.bankAccountNumber" name="bankAccountNumber" placeholder="xxx-x-xxxxx-x" />
+            @if (errors.bankAccountNumber) { <span class="co-err">{{ errors.bankAccountNumber }}</span> }
+          </div>
+          <div class="co-field">
+            <label class="form-label" for="co-accName">ชื่อบัญชี</label>
+            <input id="co-accName" class="form-input" [(ngModel)]="form.bankAccountName" name="bankAccountName" placeholder="บริษัท ตัวอย่าง จำกัด" />
+          </div>
         </div>
-        <div class="co-field">
-          <label class="form-label">อีเมล</label>
-          <input class="form-input" [(ngModel)]="form.email" name="email" type="email"
-            placeholder="info@company.co.th" />
+        <div class="co-deposit" [class.is-empty]="!depositLabel">
+          @if (depositLabel) {
+            ตอนรับชำระจะแสดงเป็น <strong>{{ depositLabel }}</strong>
+          } @else {
+            ยังไม่มีบัญชีรับเงิน — รับชำระแบบโอนไม่ได้จนกว่าจะกรอก
+          }
         </div>
-        <div class="co-field">
-          <label class="form-label">เว็บไซต์</label>
-          <input class="form-input" [(ngModel)]="form.website" name="website"
-            placeholder="https://company.co.th" />
-        </div>
-      </div>
-    </div>
+      </section>
+    </fieldset>
 
-    <!-- Bank Section -->
-    <div class="section-card co-card">
-      <h2 class="co-section-title">ข้อมูลธนาคาร</h2>
-      <p class="co-section-hint">สำหรับพิมพ์บนใบวางบิลและเอกสารการชำระเงิน</p>
-      <div class="co-grid">
-        <div class="co-field">
-          <label class="form-label">ชื่อธนาคาร</label>
-          <input class="form-input" [(ngModel)]="form.bankName" name="bankName"
-            placeholder="ธนาคารกรุงไทย / กสิกรไทย / ฯลฯ" />
-        </div>
-        <div class="co-field">
-          <label class="form-label">สาขา</label>
-          <input class="form-input" [(ngModel)]="form.bankBranch" name="bankBranch"
-            placeholder="สาขาสีลม" />
-        </div>
-        <div class="co-field">
-          <label class="form-label">เลขบัญชี</label>
-          <input class="form-input" [(ngModel)]="form.bankAccountNumber" name="bankAccountNumber"
-            placeholder="xxx-x-xxxxx-x" />
-        </div>
-        <div class="co-field">
-          <label class="form-label">ชื่อบัญชี</label>
-          <input class="form-input" [(ngModel)]="form.bankAccountName" name="bankAccountName"
-            placeholder="บริษัท ..." />
-        </div>
+    <aside class="co-preview" aria-label="ตัวอย่างหัวเอกสาร">
+      <div class="co-preview-label">ตัวอย่างหัวเอกสาร</div>
+      <div class="co-paper">
+        <div class="co-p-name">{{ form.name || 'ชื่อบริษัท' }}</div>
+        @if (form.nameEn) { <div class="co-p-en">{{ form.nameEn }}</div> }
+        <div>{{ address || 'ที่อยู่' }}</div>
+        <div>เลขประจำตัวผู้เสียภาษีอากร {{ form.taxId || '—' }} ({{ branchLabel }})</div>
+        @if (form.phone || form.email) {
+          <div>@if (form.phone) {Tel : {{ form.phone }}} @if (form.phone && form.email) {&nbsp;&nbsp;} @if (form.email) {Email : {{ form.email }}}</div>
+        }
       </div>
-    </div>
+      @if (depositLabel) {
+        <div class="co-preview-label">บัญชีบนใบแจ้งหนี้</div>
+        <div class="co-paper co-paper-bank">
+          <div>{{ form.bankName }}@if (form.bankBranch) { · {{ form.bankBranch }}}</div>
+          <div>เลขที่บัญชี {{ form.bankAccountNumber }}</div>
+          @if (form.bankAccountName) { <div>ชื่อบัญชี {{ form.bankAccountName }}</div> }
+        </div>
+      }
+    </aside>
+  </div>
 
-    <div class="co-actions">
-      <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+  @if (canEdit && dirty) {
+    <div class="co-savebar" role="region" aria-label="บันทึกการแก้ไข">
+      <span class="co-savebar-text">
+        @if (hasErrors) { มีช่องที่ต้องแก้ก่อนบันทึก } @else { มีการแก้ไขที่ยังไม่บันทึก }
+      </span>
+      <button type="button" class="btn btn-secondary" (click)="reset()" [disabled]="saving()">ยกเลิกการแก้ไข</button>
+      <button type="button" class="btn btn-primary" (click)="save()" [disabled]="saving() || hasErrors">
         @if (saving()) { <span class="spinner-sm"></span> } บันทึก
       </button>
     </div>
-
-  </div>
+  }
 }

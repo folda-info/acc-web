@@ -8,6 +8,7 @@ import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { DatePickerComponent } from '../../shared/date-picker/date-picker.component';
+import { ymd } from '../../shared/be';
 
 interface ServiceItem { id: string; name: string; unit: string | null; defaultPrice: number | null; vatType: string; }
 interface Company { id: string; name: string; address: string; taxId: string; vatId: string; phone: string; email: string; bankName?: string; bankBranch?: string; bankAccountNumber?: string; bankAccountName?: string; }
@@ -30,7 +31,7 @@ interface Document {
 
 const TYPE_LABELS: Record<string, string> = {
   TAX_INVOICE: 'ใบกำกับภาษี', QUOTATION: 'ใบเสนอราคา',
-  RECEIPT: 'ใบเสร็จรับเงิน', BILLING_NOTE: 'ใบวางบิล',
+  RECEIPT: 'ใบเสร็จรับเงิน', BILLING_NOTE: 'ใบแจ้งหนี้ / วางบิล',
 };
 const STATUS_CLASS:  Record<string, string> = { DRAFT:'badge-gray', ISSUED:'badge-blue', PAID:'badge-green', VOID:'badge-red' };
 const STATUS_LABELS: Record<string, string> = { DRAFT:'ร่าง', ISSUED:'ออกเอกสารแล้ว', PAID:'ชำระแล้ว', VOID:'ยกเลิก' };
@@ -132,7 +133,7 @@ export class DocumentDetail implements OnInit {
     const credit = cust.creditDays ?? 30;
     const base = this.editForm.issueDate ? new Date(this.editForm.issueDate) : new Date();
     base.setDate(base.getDate() + credit);
-    this.editForm.dueDate = base.toISOString().split('T')[0];
+    this.editForm.dueDate = ymd(base);
   }
 
   // ── lifecycle ─────────────────────────────────────────────
@@ -173,7 +174,7 @@ export class DocumentDetail implements OnInit {
     this.editForm = {
       type: d.type, customerId: d.customerId,
       issueDate:   d.issueDate.split('T')[0],
-      serviceDate: d.serviceDate ? d.serviceDate.split('T')[0] : new Date().toISOString().split('T')[0],
+      serviceDate: d.serviceDate ? d.serviceDate.split('T')[0] : ymd(),
       dueDate:     d.dueDate ? d.dueDate.split('T')[0] : '',
       notes: d.notes ?? '', pricingType: d.pricingType ?? 'EXCLUSIVE',
       attention: (d as any).attention ?? '', contactName: (d as any).contactName ?? '', contactTel: (d as any).contactTel ?? '',
@@ -302,18 +303,18 @@ export class DocumentDetail implements OnInit {
     const d = this.doc();
     if (!d) return;
     this.router.navigate(['/documents/tax-invoices'], {
-      state: { prefill: { customerId: d.customerId, notes: `อ้างอิงใบวางบิล ${d.documentNumber}`, lines: d.lines, sourceDocumentId: d.id, pricingType: d.pricingType } },
+      state: { prefill: { customerId: d.customerId, notes: `อ้างอิงใบแจ้งหนี้ / วางบิล ${d.documentNumber}`, lines: d.lines, sourceDocumentId: d.id, pricingType: d.pricingType } },
     });
   }
 
   // ── private ───────────────────────────────────────────────
   private defaultPayForm() {
-    return { paymentDate: new Date().toISOString().split('T')[0], paymentMethod: 'TRANSFER', whtRate: 3, whtAmount: 0, whtDocNumber: '' };
+    return { paymentDate: ymd(), paymentMethod: 'TRANSFER', whtRate: 3, whtAmount: 0, whtDocNumber: '' };
   }
 
   private defaultEditForm(type: string) {
-    const today = new Date().toISOString().split('T')[0];
-    const due30 = new Date(Date.now() + 30*24*60*60*1000).toISOString().split('T')[0];
+    const today = ymd();
+    const due30 = ymd(new Date(Date.now() + 30*24*60*60*1000));
     return { type, customerId:'', issueDate:today, serviceDate:today, dueDate:due30, notes:'', pricingType:'EXCLUSIVE', attention:'', contactName:'', contactTel:'', validity:'', paymentTerms:'' };
   }
 

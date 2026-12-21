@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../services/auth.service';
 import { ConfirmDialogComponent } from '../shared/confirm-dialog/confirm-dialog.component';
 
-const ROLE_LABELS: Record<string, string> = { ADMIN: 'Admin', DIRECTOR: 'กรรมการ', STAFF: 'เจ้าหน้าที่', VIEWER: 'ดูอย่างเดียว' };
+const ROLE_LABELS: Record<string, string> = { ADMIN: 'Admin', DIRECTOR: 'กรรมการ', STAFF: 'พนักงาน', VIEWER: 'ดูอย่างเดียว' };
 
 @Component({
   selector: 'app-shell',
@@ -54,7 +54,8 @@ export class ShellComponent implements OnInit {
       section: 'เอกสาร',
       items: [
         { label: 'ใบเสนอราคา',     path: '/documents/quotations',    icon: 'clip' },
-        { label: 'ใบวางบิล',        path: '/documents/billing-notes', icon: 'doclines' },
+        { label: 'ใบแจ้งหนี้ / วางบิล', path: '/documents/billing-notes', icon: 'doclines' },
+        { label: 'หนังสือส่งมอบงาน', path: '/documents/delivery-notes', icon: 'doclines' },
         { label: 'ใบกำกับภาษี',    path: '/documents/tax-invoices',  icon: 'file' },
         { label: 'ใบเสร็จรับเงิน', path: '/documents/receipts',      icon: 'receipt' },
       ],
@@ -79,8 +80,8 @@ export class ShellComponent implements OnInit {
       section: 'รายงานภาษี',
       items: [
         { label: 'VAT / ภ.พ.30',      path: '/vat',                    icon: 'percent' },
-        { label: 'WHT รับชำระ',       path: '/documents/wht',          icon: 'doclines' },
-        { label: '50 ทวิ รับ',        path: '/cashflow/wht-received',  icon: 'doclines' },
+        { label: '50 ทวิ รับ',        path: '/documents/wht',          icon: 'doclines' },
+        { label: '50 ทวิ รับ (CSV)',  path: '/cashflow/wht-received',  icon: 'doclines' },
         { label: 'ภ.ง.ด.3/53 WHT',   path: '/cashflow/wht',           icon: 'percent' },
       ],
     },
