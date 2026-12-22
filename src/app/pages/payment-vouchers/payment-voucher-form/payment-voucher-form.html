@@ -120,9 +120,15 @@
               </select>
             </div>
           </div>
-          <div class="field">
-            <label class="label">เลขที่อ้างอิง (Ref No.)</label>
-            <input class="input" [(ngModel)]="form.bankRef" name="bankRef" placeholder="เลขที่โอน / ใบรับเงิน">
+          <div class="field-row">
+            <div class="field">
+              <label class="label">เลขที่อ้างอิง (Ref No.)</label>
+              <input class="input" [(ngModel)]="form.bankRef" name="bankRef" placeholder="เลขที่โอน / ใบรับเงิน">
+            </div>
+            <div class="field">
+              <label class="label">ค่าธรรมเนียมโอน (บาท)</label>
+              <input class="input" type="number" min="0" step="0.01" [(ngModel)]="form.bankFee" name="bankFee" placeholder="0.00">
+            </div>
           </div>
           <div class="field">
             <label class="label">หมวดค่าใช้จ่าย <span class="req-star">*</span></label>
@@ -220,6 +226,10 @@
             <div class="total-item"><span>หัก ณ ที่จ่าย</span><strong>({{ fmtMoney(form.whtAmount) }})</strong></div>
           }
           <div class="total-item grand"><span>ยอดจ่ายจริง</span><strong>{{ fmtMoney(form.netAmount) }}</strong></div>
+          @if (form.bankFee) {
+            <div class="total-item"><span>ค่าธรรมเนียมโอน (แยกรายการ)</span><strong>{{ fmtMoney(form.bankFee) }}</strong></div>
+            <div class="total-item"><span>เงินออกจากบัญชีรวม</span><strong>{{ fmtMoney(totalOut) }}</strong></div>
+          }
         </div>
       </div>
     </fieldset>
@@ -231,6 +241,7 @@
   <app-confirm-dialog title="บันทึกการจ่ายเงิน?" confirmLabel="ยืนยันจ่าย" confirmClass="btn-primary"
     (confirmed)="pay()" (cancelled)="confirmPayOpen.set(false)">
     ยืนยันว่าได้จ่าย <b>{{ form.netAmount | number:'1.2-2' }} บาท</b> ให้ <b>{{ form.payeeName }}</b> แล้ว?
+    @if (form.bankFee) { <div style="margin-top:6px">ค่าธรรมเนียมโอน {{ form.bankFee | number:'1.2-2' }} บาท บันทึกเป็นรายจ่ายแยก · เงินออกจากบัญชีรวม <b>{{ totalOut | number:'1.2-2' }} บาท</b></div> }
     @if (dirty) { <div style="color:var(--danger);margin-top:6px">มีการแก้ไขที่ยังไม่บันทึก — กดบันทึกก่อน</div> }
   </app-confirm-dialog>
 }
@@ -244,7 +255,13 @@
 
 @if (confirmVoidOpen()) {
   <app-confirm-dialog title="ยกเลิกการจ่ายเงิน?" confirmLabel="ยืนยันยกเลิก" confirmClass="btn-danger"
-    (confirmed)="voidPv()" (cancelled)="confirmVoidOpen.set(false)">
+    (confirmed)="voidPv()" (cancelled)="confirmVoidOpen.set(false); keepFee = false">
     ยกเลิก {{ pvNumber() }}? เลขที่ 50 ทวิ (ถ้ามี) จะไม่ถูกนับในรายงาน ภ.ง.ด. อีกต่อไป
+    @if (form.bankFee) {
+      <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;cursor:pointer">
+        <input type="checkbox" [(ngModel)]="keepFee" name="keepFee" style="margin-top:3px">
+        <span>โอนไปแล้วจริง เก็บค่าธรรมเนียมโอน {{ form.bankFee | number:'1.2-2' }} บาท ไว้เป็นรายจ่าย</span>
+      </label>
+    }
   </app-confirm-dialog>
 }

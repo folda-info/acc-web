@@ -46,7 +46,7 @@ test('รายรับ-รายจ่าย: PV ลงยอดเงิน�
   await page.addInitScript(t => localStorage.setItem('acc_token', t), token);
   await page.goto('/cashflow');
   await page.fill('.search-input', pvNumber);
-  const row = page.locator('.data-table tbody tr', { hasText: pvNumber }).filter({ hasText: 'จ่าย' }).first();
+  const row = page.locator('.data-table tbody tr', { hasText: pvNumber, has: page.locator('.amt-expense') });
   await expect(row.locator('.amt-expense')).toContainText('-5,200.00');
   await expect(row.locator('.amt-breakdown')).toHaveText('5,000.00 + VAT 350.00 − หัก ณ ที่จ่าย 150.00');
 });

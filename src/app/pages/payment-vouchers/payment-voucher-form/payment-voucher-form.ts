@@ -18,7 +18,7 @@ function emptyForm() {
     vatRate: null as number | null, vatAmount: null as number | null,
     whtRate: null as number | null, whtAmount: null as number | null,
     whtDocNumber: '', netAmount: 0, paymentDate: ymd(),
-    paymentMethod: 'TRANSFER', bankRef: '', status: 'DRAFT',
+    paymentMethod: 'TRANSFER', bankRef: '', bankFee: null as number | null, status: 'DRAFT',
     expenseCategory: '',
     lines: [] as PVLine[],
   };
@@ -49,6 +49,9 @@ export class PaymentVoucherFormPage implements OnInit {
   confirmPayOpen = signal(false);
   confirmDeleteOpen = signal(false);
   confirmVoidOpen = signal(false);
+  keepFee = false;
+
+  get totalOut() { return +((this.form.netAmount || 0) + (this.form.bankFee || 0)).toFixed(2); }
 
   form = emptyForm();
 
@@ -105,7 +108,7 @@ export class PaymentVoucherFormPage implements OnInit {
           whtRate: pv.whtRate ? +pv.whtRate : null, whtAmount: pv.whtAmount ? +pv.whtAmount : null,
           whtDocNumber: pv.whtDocNumber ?? '', netAmount: +pv.netAmount,
           paymentDate: pv.paymentDate?.split('T')[0] ?? ymd(),
-          paymentMethod: pv.paymentMethod, bankRef: pv.bankRef ?? '', status: pv.status,
+          paymentMethod: pv.paymentMethod, bankRef: pv.bankRef ?? '', bankFee: pv.bankFee ? +pv.bankFee : null, status: pv.status,
           expenseCategory: pv.expenseCategory ?? '',
           lines: (pv.lines ?? []).map((l: any) => ({
             description: l.description, amount: +l.amount,
@@ -237,8 +240,8 @@ export class PaymentVoucherFormPage implements OnInit {
   voidPv() {
     const id = this.editId();
     if (!id) return;
-    this.api.patch(`/payment-vouchers/${id}/void`, {}).subscribe({
-      next: () => { this.confirmVoidOpen.set(false); this.snack.open('ยกเลิกการจ่ายแล้ว', '', { duration: 2500 }); this.loadPv(id); },
+    this.api.patch(`/payment-vouchers/${id}/void`, { keepFee: this.keepFee }).subscribe({
+      next: () => { this.confirmVoidOpen.set(false); this.keepFee = false; this.snack.open('ยกเลิกการจ่ายแล้ว', '', { duration: 2500 }); this.loadPv(id); },
       error: (e) => { this.confirmVoidOpen.set(false); this.snack.open(e.error?.error ?? 'ผิดพลาด', '', { duration: 3000 }); },
     });
   }

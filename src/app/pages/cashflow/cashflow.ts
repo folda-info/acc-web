@@ -250,9 +250,15 @@ export class Cashflow implements OnInit {
 
   isPvPaid(row: Transaction) { return row.type === 'EXPENSE' && !!row.pvId && row.netAmount != null; }
 
-  cash(row: Transaction) { return this.isPvPaid(row) ? Number(row.netAmount) : Number(row.amount); }
+  isNetIncome(row: Transaction) { return row.type === 'INCOME' && row.netAmount != null; }
+
+  cash(row: Transaction) { return this.isPvPaid(row) || this.isNetIncome(row) ? Number(row.netAmount) : Number(row.amount); }
 
   pvBreakdown(row: Transaction) {
+    if (this.isNetIncome(row)) {
+      const wht = Number(row.whtAmount ?? 0);
+      return wht ? `${this.fmt(Math.abs(Number(row.amount)))} − หัก ณ ที่จ่าย ${this.fmt(Math.abs(wht))}` : '';
+    }
     if (!this.isPvPaid(row)) return '';
     const amt = Number(row.amount), wht = Number(row.whtAmount ?? 0);
     const vat = Math.round((Number(row.netAmount) - amt + wht) * 100) / 100;

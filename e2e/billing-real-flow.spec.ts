@@ -208,7 +208,8 @@ test.describe('ใช้งานจริง: ใบแจ้งหนี้ �
     const reversal = rows.filter({ hasText: 'กลับรายการ' });
     await expect(reversal).toHaveCount(1);
     const amountCell = reversal.locator('td.num-col').first();
-    await expect(amountCell).toHaveText(/^\s*-1,070\.00\s*$/);
+    await expect(amountCell.locator('.amt-expense')).toHaveText(/^\s*-1,040\.00\s*$/);
+    await expect(amountCell.locator('.amt-breakdown')).toHaveText('1,070.00 − หัก ณ ที่จ่าย 30.00');
   });
 
   test('รับชำระใหม่ได้ ได้ใบกำกับเลขใหม่', async () => {
