@@ -322,19 +322,46 @@ export class Cashflow implements OnInit {
 
   closeForm() { this.showForm.set(false); this.editingId = null; }
 
-  save() {
+  bankWarn: { message: string; retry: () => void } | null = null;
+
+  private askBankNegative(e: any, retry: () => void) {
+    if (e?.status !== 409 || e?.error?.code !== 'BANK_NEGATIVE') return false;
+    this.bankWarn = { message: e.error.error, retry };
+    return true;
+  }
+
+  confirmBankWarn() {
+    const w = this.bankWarn;
+    this.bankWarn = null;
+    w?.retry();
+  }
+
+  available(a: string) { return this.balances()?.[a as 'BANK' | 'CASH']?.balance ?? 0; }
+
+  transferNeed() { return Number(this.transferForm.amount || 0) + Number(this.transferForm.fee || 0); }
+
+  transferShort() {
+    const f = this.transferForm;
+    return this.transferNeed() > 0 && this.transferNeed() - this.available(f.from) > 0.004 ? this.transferNeed() - this.available(f.from) : 0;
+  }
+
+  save(allowNegative = false) {
     if (this.saving()) return;
     this.saving.set(true);
+    const body = allowNegative ? { ...this.form, allowNegative: true } : this.form;
     const obs = this.editingId
-      ? this.api.put<Transaction>(`/transactions/${this.editingId}`, this.form)
-      : this.api.post<Transaction>('/transactions', this.form);
+      ? this.api.put<Transaction>(`/transactions/${this.editingId}`, body)
+      : this.api.post<Transaction>('/transactions', body);
     obs.subscribe({
       next: async tx => {
         const failed = this.pendingFiles.length ? await this.uploadPending(tx.id) : 0;
         this.load(); this.closeForm(); this.saving.set(false);
         this.snack.open(failed ? `บันทึกแล้ว แต่แนบไฟล์ไม่สำเร็จ ${failed} ไฟล์` : 'บันทึกแล้ว', '', { duration: failed ? 4000 : 2000 });
       },
-      error: e => { this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 3000 }); this.saving.set(false); },
+      error: e => {
+        this.saving.set(false);
+        if (!this.askBankNegative(e, () => this.save(true))) this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 5000 });
+      },
     });
   }
 
@@ -348,14 +375,18 @@ export class Cashflow implements OnInit {
     [f.from, f.to] = [f.to, f.from];
   }
 
-  saveTransfer() {
+  saveTransfer(allowNegative = false) {
     if (this.saving()) return;
     const f = this.transferForm;
     if (!f.amount || f.amount <= 0) { this.snack.open('ใส่จำนวนเงิน', '', { duration: 2500 }); return; }
+    if (f.from === 'CASH' && this.transferShort()) { this.snack.open('เงินสดย่อยไม่พอ', '', { duration: 2500 }); return; }
     this.saving.set(true);
-    this.api.post('/transactions/transfer', f).subscribe({
+    this.api.post('/transactions/transfer', allowNegative ? { ...f, allowNegative: true } : f).subscribe({
       next: () => { this.saving.set(false); this.showTransfer.set(false); this.load(); this.snack.open('บันทึกการโอนแล้ว', '', { duration: 2000 }); },
-      error: e => { this.saving.set(false); this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 3000 }); },
+      error: e => {
+        this.saving.set(false);
+        if (!this.askBankNegative(e, () => this.saveTransfer(true))) this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 5000 });
+      },
     });
   }
 
@@ -377,7 +408,7 @@ export class Cashflow implements OnInit {
       this.showOpening.set(false);
       this.snack.open('บันทึกยอดยกมาแล้ว', '', { duration: 2000 });
     } catch (e: any) {
-      this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 3000 });
+      this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 5000 });
     }
     this.saving.set(false);
   }
@@ -392,7 +423,7 @@ export class Cashflow implements OnInit {
     this.cancelDelete();
     this.api.delete(`/transactions/${row.id}${q}`).subscribe({
       next: () => { this.load(); this.snack.open('ลบแล้ว', '', { duration: 2000 }); },
-      error: e => this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 3000 }),
+      error: e => this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 5000 }),
     });
   }
 

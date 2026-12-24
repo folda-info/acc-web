@@ -210,7 +210,7 @@ export class PaymentVoucherFormPage implements OnInit {
     this.saving.set(true);
     this.api.patch(`/payment-vouchers/${id}/pay`, {}).subscribe({
       next: () => { this.saving.set(false); this.confirmPayOpen.set(false); this.snack.open('บันทึกการจ่ายแล้ว', '', { duration: 2500 }); this.loadPv(id); },
-      error: (e) => { this.saving.set(false); this.confirmPayOpen.set(false); this.snack.open(e.error?.error ?? 'ผิดพลาด', '', { duration: 3000 }); },
+      error: (e) => { this.saving.set(false); this.confirmPayOpen.set(false); this.snack.open(e.error?.error ?? 'ผิดพลาด', '', { duration: 5000 }); },
     });
   }
 

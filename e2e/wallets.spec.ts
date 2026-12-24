@@ -240,8 +240,103 @@ test('สร้าง PV พร้อมกันหลายใบ ได้เ
   expect(new Set(res.map(r => r.body.pvNumber)).size).toBe(4);
 });
 
-test('หน้าจอ: การ์ดยอดกระเป๋า + โอนพร้อมค่าธรรมเนียม + ลบแบบเก็บค่าธรรมเนียม', async ({ page }) => {
+test('เงินสดย่อยติดลบไม่ได้ทุกทาง · ธนาคารติดลบต้องยืนยันก่อน', async () => {
+  const neg = `E2E ติดลบ ${Date.now()}`;
+  const mine: string[] = [];
+  const post = async (path: string, body: Record<string, unknown>) => {
+    const r = await call('POST', path, { description: neg, ...body });
+    if (r.status === 201) mine.push(r.body.id);
+    return r;
+  };
+  const move = (from: string, to: string, amount: number, date: string, extra: Record<string, unknown> = {}) =>
+    post('/transactions/transfer', { from, to, amount, date, ...extra });
+  const cashExpense = (amount: number, date: string) =>
+    post('/transactions', { type: 'EXPENSE', category: 'อื่นๆ', amount, paymentMethod: 'CASH', date });
+
+  try {
+    expect((await call('PUT', '/transactions/opening', { account: 'CASH', amount: 500, date: '2099-05-01' })).status).toBe(200);
+    expect((await call('PUT', '/transactions/opening', { account: 'BANK', amount: 1000, date: '2099-05-01' })).status).toBe(200);
+
+    const over = await move('CASH', 'BANK', 600, '2099-05-02');
+    expect(over.status).toBe(400);
+    expect(over.body.code).toBe('CASH_NEGATIVE');
+    expect(over.body.error).toContain('เงินสดย่อยไม่พอ');
+    expect((await move('CASH', 'BANK', 490, '2099-05-02', { fee: 15 })).status).toBe(400);
+    expect((await move('CASH', 'BANK', 500, '2099-05-02')).status).toBe(201);
+    expect((await balances()).CASH.balance).toBe(0);
+
+    expect((await cashExpense(1, '2099-05-03')).status).toBe(400);
+
+    const refill = await move('BANK', 'CASH', 300, '2099-05-10');
+    expect(refill.status).toBe(201);
+    expect((await cashExpense(200, '2099-05-05')).status).toBe(400);
+    const spent = await cashExpense(200, '2099-05-11');
+    expect(spent.status).toBe(201);
+
+    const del = await call('DELETE', `/transactions/${refill.body.id}`);
+    expect(del.status).toBe(400);
+    expect(del.body.code).toBe('CASH_NEGATIVE');
+
+    const edit = await call('PUT', `/transactions/${spent.body.id}`, {
+      type: 'EXPENSE', category: 'อื่นๆ', amount: 400, paymentMethod: 'CASH', date: '2099-05-11', description: neg });
+    expect(edit.status).toBe(400);
+    const toBank = await call('PUT', `/transactions/${spent.body.id}`, {
+      type: 'EXPENSE', category: 'อื่นๆ', amount: 200, paymentMethod: 'TRANSFER', date: '2099-05-11', description: neg });
+    expect(toBank.status).toBe(200);
+
+    expect((await call('PUT', '/transactions/opening', { account: 'CASH', amount: 100, date: '2099-05-01' })).status).toBe(400);
+
+    const pv = await call('POST', '/payment-vouchers', {
+      payeeName: tag, paymentDate: '2099-05-04', paymentMethod: 'CASH', amount: 100, netAmount: 100,
+      lines: [{ description: 'ก', amount: 100 }] });
+    pvIds.push(pv.body.id);
+    const pay = await call('PATCH', `/payment-vouchers/${pv.body.id}/pay`, {});
+    expect(pay.status).toBe(400);
+    expect(pay.body.code).toBe('CASH_NEGATIVE');
+    expect((await pool.query(`SELECT status FROM "PaymentVoucher" WHERE id = $1`, [pv.body.id])).rows[0].status).toBe('DRAFT');
+
+    const bank = await move('BANK', 'CASH', 5000, '2099-05-12');
+    expect(bank.status).toBe(409);
+    expect(bank.body.code).toBe('BANK_NEGATIVE');
+    expect((await move('BANK', 'CASH', 5000, '2099-05-12', { allowNegative: true })).status).toBe(201);
+    const bankExp = await post('/transactions', { type: 'EXPENSE', category: 'อื่นๆ', amount: 50, paymentMethod: 'TRANSFER', date: '2099-05-13' });
+    expect(bankExp.status).toBe(409);
+    expect((await post('/transactions', { type: 'EXPENSE', category: 'อื่นๆ', amount: 50, paymentMethod: 'TRANSFER', date: '2099-05-13', allowNegative: true })).status).toBe(201);
+    expect((await post('/transactions', { type: 'INCOME', category: 'อื่นๆ', amount: 10, paymentMethod: 'TRANSFER', date: '2099-05-14' })).status).toBe(201);
+  } finally {
+    await pool.query(`DELETE FROM "Transaction" WHERE "transferId" = ANY($1::uuid[]) OR id = ANY($1::uuid[]) OR description = $2`, [mine, neg]);
+  }
+});
+
+test('หน้าจอ: โอนออกจากเงินสดย่อยเกินยอดกดไม่ได้ · ธนาคารติดลบถามยืนยันก่อน', async ({ page }) => {
   await pool.query(`DELETE FROM "Transaction" WHERE type = 'OPENING'`);
+  expect((await call('PUT', '/transactions/opening', { account: 'CASH', amount: 100000, date: today })).status).toBe(200);
+  expect((await call('PUT', '/transactions/opening', { account: 'BANK', amount: 1000, date: today })).status).toBe(200);
+  await page.addInitScript(t => localStorage.setItem('acc_token', t), token);
+  await page.goto('/cashflow');
+  await page.getByRole('button', { name: '⇄ โอนระหว่างกระเป๋า' }).click();
+  await page.locator('.swap-btn').click();
+  await expect(page.locator('.avail')).toContainText('มีอยู่');
+  await page.locator('input[name="tAmount"]').fill('999999');
+  await expect(page.locator('.hint.danger')).toContainText('เงินสดย่อยไม่พอ');
+  await expect(page.getByRole('button', { name: 'บันทึกการโอน' })).toBeDisabled();
+
+  await page.locator('.swap-btn').click();
+  await expect(page.locator('.hint.warn')).toContainText('ยอดธนาคารในระบบจะติดลบ');
+  await page.locator('input[name="tDesc"]').fill(tag);
+  await page.getByRole('button', { name: 'บันทึกการโอน' }).click();
+  await expect(page.getByText('ยอดธนาคารจะติดลบ')).toBeVisible();
+  expect((await pool.query(`SELECT 1 FROM "Transaction" WHERE type = 'TRANSFER' AND amount = 999999`)).rowCount).toBe(0);
+  await page.getByRole('button', { name: 'บันทึกต่อ' }).click();
+  await expect(page.locator('.form-panel')).toHaveCount(0);
+  const { rows } = await pool.query(`SELECT id FROM "Transaction" WHERE type = 'TRANSFER' AND amount = 999999 AND description = $1`, [tag]);
+  expect(rows).toHaveLength(1);
+  await pool.query(`DELETE FROM "Transaction" WHERE id = $1`, [rows[0].id]);
+});
+
+test('หน้าจอ: การ์ดยอดกระเป๋า + โอนพร้อมค่าธรรมเนียม + ลบแบบเก็บค่าธรรมเนียม', async ({ page }) => {
+  for (const account of ['BANK', 'CASH'])
+    expect((await call('PUT', '/transactions/opening', { account, amount: 100000, date: today })).status).toBe(200);
   await page.addInitScript(t => localStorage.setItem('acc_token', t), token);
   await page.goto('/cashflow');
   const cashCard = page.locator('.wallet-card', { hasText: 'เงินสดย่อย' });

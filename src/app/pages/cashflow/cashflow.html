@@ -208,6 +208,18 @@
   </app-confirm-dialog>
 }
 
+@if (bankWarn; as w) {
+  <app-confirm-dialog
+    title="ยอดธนาคารจะติดลบ"
+    confirmLabel="บันทึกต่อ"
+    confirmClass="btn-primary"
+    (confirmed)="confirmBankWarn()"
+    (cancelled)="bankWarn = null">
+    {{ w.message }}
+    <div class="warn-note">ตรวจก่อนว่าตั้งยอดยกมาแล้ว และไม่มีรายการรับเงินที่ยังไม่ได้บันทึก ถ้าบัญชีติดลบจริง (เบิกเกินบัญชี) กดบันทึกต่อได้</div>
+  </app-confirm-dialog>
+}
+
 <!-- Transfer panel -->
 @if (showTransfer()) {
   <div class="panel-overlay" (click)="showTransfer.set(false)"></div>
@@ -223,6 +235,7 @@
           <div>
             <label class="form-label">จาก</label>
             <div class="route-box">{{ accountLabel[transferForm.from] }}</div>
+            <div class="avail" [class.short]="transferForm.from === 'CASH' && transferShort()">มีอยู่ {{ fmt(available(transferForm.from)) }} บาท</div>
           </div>
           <button class="btn-icon swap-btn" (click)="swapTransfer()" title="สลับทาง">⇄</button>
           <div>
@@ -254,13 +267,20 @@
           <label class="form-label">รายละเอียด</label>
           <input class="form-input" [(ngModel)]="transferForm.description" name="tDesc" placeholder="เช่น เติมเงินสดย่อย" />
         </div>
+        @if (transferShort(); as short) {
+          @if (transferForm.from === 'CASH') {
+            <div class="hint danger">เงินสดย่อยไม่พอ ขาดอีก {{ fmt(short) }} บาท (รวมค่าธรรมเนียม) เงินสดย่อยติดลบไม่ได้</div>
+          } @else {
+            <div class="hint warn">ยอดธนาคารในระบบจะติดลบ {{ fmt(short) }} บาท ระบบจะถามยืนยันก่อนบันทึก</div>
+          }
+        }
         @if (transferForm.fee) {
           <div class="hint">ค่าธรรมเนียม {{ fmt(transferForm.fee) }} บาท จะลงเป็นรายจ่าย "ค่าธรรมเนียม Bank" แยกอีกรายการ หักจาก{{ accountLabel[transferForm.from] }}</div>
         }
       </div>
     </div>
     <div class="panel-footer">
-      <button class="btn btn-primary" (click)="saveTransfer()" [disabled]="saving()">{{ saving() ? 'กำลังบันทึก...' : 'บันทึกการโอน' }}</button>
+      <button class="btn btn-primary" (click)="saveTransfer()" [disabled]="saving() || (transferForm.from === 'CASH' && !!transferShort())">{{ saving() ? 'กำลังบันทึก...' : 'บันทึกการโอน' }}</button>
       <button class="btn btn-secondary" (click)="showTransfer.set(false)">ยกเลิก</button>
     </div>
   </div>
