@@ -1,7 +1,32 @@
 <div class="page-header">
   <h1>รายรับ-รายจ่าย</h1>
-  <button class="btn btn-primary btn-sm" (click)="openCreate()">+ บันทึกรายการ</button>
+  <div class="header-actions">
+    <button class="btn btn-secondary btn-sm" (click)="openOpening()">ตั้งยอดยกมา</button>
+    <button class="btn btn-secondary btn-sm" (click)="openTransfer()">⇄ โอนระหว่างกระเป๋า</button>
+    <button class="btn btn-primary btn-sm" (click)="openCreate()">+ บันทึกรายการ</button>
+  </div>
 </div>
+
+<!-- Wallet balances -->
+@if (balances(); as b) {
+  <div class="wallet-grid">
+    <div class="wallet-card">
+      <div class="sum-label">ธนาคาร</div>
+      <div class="wallet-value" [class.c-net-neg]="b.BANK.balance < 0">{{ fmt(b.BANK.balance) }}</div>
+      <div class="wallet-sub">{{ b.BANK.opening ? 'ยกมา ' + fmt(b.BANK.opening.amount) + ' ณ ' + fmtDate(b.BANK.opening.date) : 'ยังไม่ตั้งยอดยกมา' }}</div>
+    </div>
+    <div class="wallet-card">
+      <div class="sum-label">เงินสดย่อย</div>
+      <div class="wallet-value" [class.c-net-neg]="b.CASH.balance < 0">{{ fmt(b.CASH.balance) }}</div>
+      <div class="wallet-sub">{{ b.CASH.opening ? 'ยกมา ' + fmt(b.CASH.opening.amount) + ' ณ ' + fmtDate(b.CASH.opening.date) : 'ยังไม่ตั้งยอดยกมา' }}</div>
+    </div>
+    <div class="wallet-card total">
+      <div class="sum-label">เงินรวมทั้งหมด</div>
+      <div class="wallet-value" [class.c-net-neg]="b.total < 0">{{ fmt(b.total) }}</div>
+      <div class="wallet-sub">ยอดคงเหลือ ณ ปัจจุบัน</div>
+    </div>
+  </div>
+}
 
 <!-- Summary cards -->
 <div class="sum-grid">
@@ -54,6 +79,11 @@
       <button class="type-pill income"  [class.active]="typeFilter === 'INCOME'"  (click)="onTypeChange('INCOME')">รายรับ</button>
       <button class="type-pill expense" [class.active]="typeFilter === 'EXPENSE'" (click)="onTypeChange('EXPENSE')">รายจ่าย</button>
     </div>
+    <div class="type-pills">
+      <button class="type-pill" [class.active]="accountFilter === ''"     (click)="onAccountChange('')">ทุกกระเป๋า</button>
+      <button class="type-pill" [class.active]="accountFilter === 'BANK'" (click)="onAccountChange('BANK')">ธนาคาร</button>
+      <button class="type-pill" [class.active]="accountFilter === 'CASH'" (click)="onAccountChange('CASH')">เงินสดย่อย</button>
+    </div>
     <input class="form-input search-input" [(ngModel)]="search" (ngModelChange)="onSearchChange()" placeholder="ค้นหา..." />
   </div>
 </div>
@@ -80,20 +110,26 @@
           <tr><td colspan="6" class="empty-cell">ไม่มีรายการ</td></tr>
         }
         @for (row of filteredRows; track row.id) {
-          <tr>
+          <tr [class.row-transfer]="row.type==='TRANSFER'">
             <td class="date-col">
               <div class="date-main">{{ fmtDate(row.date) }}</div>
-              <div class="date-sub">{{ row.paymentMethod === 'CASH' ? 'เงินสด' : row.paymentMethod === 'PROMPTPAY' ? 'พร้อมเพย์' : 'โอนเงิน' }}</div>
+              <div class="date-sub">{{ methodLabel(row) }}@if (isCash(row) && row.account) { · {{ accountLabel[row.account] }} }</div>
             </td>
             <td>
-              <span class="type-badge" [class.income]="row.type==='INCOME'" [class.expense]="row.type==='EXPENSE'" [class.tax]="!isCash(row)"
-                [title]="isCash(row) ? '' : 'รายการบันทึกภาษี ไม่นับในยอดรับ-จ่าย'">
+              <span class="type-badge" [class.income]="row.type==='INCOME'" [class.expense]="row.type==='EXPENSE'"
+                [class.transfer]="row.type==='TRANSFER'" [class.tax]="!isCash(row) && row.type!=='TRANSFER'"
+                [title]="row.type==='TRANSFER' ? 'ย้ายเงินระหว่างกระเป๋า ไม่นับเป็นรายรับ-รายจ่าย' : isCash(row) ? '' : isTaxPaid(row) ? 'เงินนำส่งภาษี หักจากยอดธนาคาร ไม่นับเป็นรายจ่าย' : 'รายการบันทึกภาษี ไม่นับในยอดรับ-จ่าย'">
                 {{ typeLabel(row) }}
               </span>
-              <span class="category-text">{{ row.category ?? '—' }}</span>
+              <span class="category-text">{{ row.type==='TRANSFER' ? routeLabel(row) : (row.category ?? '—') }}</span>
             </td>
             <td class="desc-col">
-              <div class="desc-main">{{ row.description || '—' }}</div>
+              <div class="desc-main">
+                {{ row.description || '—' }}
+                @if (row.attachments) {
+                  <button class="clip-btn" (click)="openFirstAttachment(row)" [title]="'ดูไฟล์แนบ ' + row.attachments + ' ไฟล์'">📎{{ row.attachments > 1 ? row.attachments : '' }}</button>
+                }
+              </div>
               @if (row.refNumber) {
                 <div class="desc-sub mono">{{ row.refNumber }}</div>
               }
@@ -106,8 +142,14 @@
                 @if (pvBreakdown(row); as bd) {
                   <div class="amt-breakdown">{{ bd }}</div>
                 }
+              } @else if (isTaxPaid(row)) {
+                <span class="amt-expense">-{{ fmt(abs(row.amount)) }}</span>
+                <div class="amt-breakdown">หักจากยอดธนาคาร (ไม่นับเป็นรายจ่าย)</div>
               } @else {
                 <span class="amt-tax">{{ fmt(abs(row.amount)) }}</span>
+                @if (row.type === 'TRANSFER' && row.feeAmount) {
+                  <div class="amt-breakdown">ค่าธรรมเนียม {{ fmt(row.feeAmount) }} (แยกเป็นรายจ่าย)</div>
+                }
               }
             </td>
             <td class="num-col">
@@ -116,9 +158,11 @@
               } @else { <span class="text-muted">—</span> }
             </td>
             <td class="action-col">
-              @if (!row.documentId && !row.pvId && isCash(row)) {
+              @if (isManual(row)) {
                 <button class="btn-icon" (click)="openEdit(row)" title="แก้ไข">✎</button>
-                <button class="btn-icon danger" (click)="confirmDelete(row.id)" title="ลบ">✕</button>
+                <button class="btn-icon danger" (click)="confirmDelete(row)" title="ลบ">✕</button>
+              } @else if (row.type === 'TRANSFER') {
+                <button class="btn-icon danger" (click)="confirmDelete(row)" title="ลบ">✕</button>
               }
             </td>
           </tr>
@@ -143,14 +187,127 @@
 }
 
 <!-- Confirm delete dialog -->
-@if (confirmDeleteId) {
+@if (deleteRow; as d) {
   <app-confirm-dialog
-    title="ลบรายการนี้?"
+    [title]="d.type === 'TRANSFER' ? 'ลบรายการโอนนี้?' : 'ลบรายการนี้?'"
     confirmLabel="ลบ"
     (confirmed)="doDelete()"
     (cancelled)="cancelDelete()">
-    ข้อมูลจะหายถาวร ไม่สามารถกู้คืนได้
+    @if (d.type === 'TRANSFER') {
+      {{ routeLabel(d) }} {{ fmt(d.amount) }} บาท
+      @if (d.feeAmount) {
+        <label class="keep-fee">
+          <input type="checkbox" [(ngModel)]="keepFee" name="keepFee" />
+          โอนไปแล้วจริง เก็บค่าธรรมเนียม {{ fmt(d.feeAmount) }} บาท ไว้เป็นรายจ่าย
+        </label>
+        @if (!keepFee) { <div>ค่าธรรมเนียมที่ผูกกับรายการนี้จะถูกลบด้วย</div> }
+      }
+    } @else {
+      ข้อมูลจะหายถาวร ไม่สามารถกู้คืนได้
+    }
   </app-confirm-dialog>
+}
+
+<!-- Transfer panel -->
+@if (showTransfer()) {
+  <div class="panel-overlay" (click)="showTransfer.set(false)"></div>
+  <div class="form-panel panel-header-footer">
+    <div class="panel-header">
+      <h2>โอนระหว่างกระเป๋า</h2>
+      <button class="btn-icon" (click)="showTransfer.set(false)">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="cf-section">
+        <div class="cf-section-title">ย้ายเงิน (ไม่นับเป็นรายรับ-รายจ่าย)</div>
+        <div class="transfer-route">
+          <div>
+            <label class="form-label">จาก</label>
+            <div class="route-box">{{ accountLabel[transferForm.from] }}</div>
+          </div>
+          <button class="btn-icon swap-btn" (click)="swapTransfer()" title="สลับทาง">⇄</button>
+          <div>
+            <label class="form-label">ไป</label>
+            <div class="route-box">{{ accountLabel[transferForm.to] }}</div>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="form-label">วันที่</label>
+            <app-date-picker [(ngModel)]="transferForm.date" name="tDate"></app-date-picker>
+          </div>
+          <div>
+            <label class="form-label">จำนวนเงิน (บาท)</label>
+            <input class="form-input mono" type="number" min="0" step="0.01" [(ngModel)]="transferForm.amount" name="tAmount" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="form-label">ค่าธรรมเนียม (ถ้ามี)</label>
+            <input class="form-input mono" type="number" min="0" step="0.01" [(ngModel)]="transferForm.fee" name="tFee" placeholder="0.00" />
+          </div>
+          <div>
+            <label class="form-label">เลขอ้างอิง</label>
+            <input class="form-input mono" [(ngModel)]="transferForm.refNumber" name="tRef" />
+          </div>
+        </div>
+        <div class="form-row-full">
+          <label class="form-label">รายละเอียด</label>
+          <input class="form-input" [(ngModel)]="transferForm.description" name="tDesc" placeholder="เช่น เติมเงินสดย่อย" />
+        </div>
+        @if (transferForm.fee) {
+          <div class="hint">ค่าธรรมเนียม {{ fmt(transferForm.fee) }} บาท จะลงเป็นรายจ่าย "ค่าธรรมเนียม Bank" แยกอีกรายการ หักจาก{{ accountLabel[transferForm.from] }}</div>
+        }
+      </div>
+    </div>
+    <div class="panel-footer">
+      <button class="btn btn-primary" (click)="saveTransfer()" [disabled]="saving()">{{ saving() ? 'กำลังบันทึก...' : 'บันทึกการโอน' }}</button>
+      <button class="btn btn-secondary" (click)="showTransfer.set(false)">ยกเลิก</button>
+    </div>
+  </div>
+}
+
+<!-- Opening balance panel -->
+@if (showOpening()) {
+  <div class="panel-overlay" (click)="showOpening.set(false)"></div>
+  <div class="form-panel panel-header-footer">
+    <div class="panel-header">
+      <h2>ตั้งยอดยกมา</h2>
+      <button class="btn-icon" (click)="showOpening.set(false)">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="hint">ใส่ยอดเงินจริง ณ วันที่เริ่มใช้ระบบ (ยอดใน statement / เงินที่นับได้ในกล่อง) รายการก่อนวันนั้นจะไม่ถูกนับซ้ำ</div>
+      <div class="cf-section">
+        <div class="cf-section-title">ธนาคาร</div>
+        <div class="form-row-2">
+          <div>
+            <label class="form-label">ยอดยกมา (บาท)</label>
+            <input class="form-input mono" type="number" step="0.01" [(ngModel)]="openingForm.BANK.amount" name="oBank" />
+          </div>
+          <div>
+            <label class="form-label">ณ วันที่</label>
+            <app-date-picker [(ngModel)]="openingForm.BANK.date" name="oBankDate"></app-date-picker>
+          </div>
+        </div>
+      </div>
+      <div class="cf-section">
+        <div class="cf-section-title">เงินสดย่อย</div>
+        <div class="form-row-2">
+          <div>
+            <label class="form-label">ยอดยกมา (บาท)</label>
+            <input class="form-input mono" type="number" min="0" step="0.01" [(ngModel)]="openingForm.CASH.amount" name="oCash" />
+          </div>
+          <div>
+            <label class="form-label">ณ วันที่</label>
+            <app-date-picker [(ngModel)]="openingForm.CASH.date" name="oCashDate"></app-date-picker>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel-footer">
+      <button class="btn btn-primary" (click)="saveOpening()" [disabled]="saving()">{{ saving() ? 'กำลังบันทึก...' : 'บันทึก' }}</button>
+      <button class="btn btn-secondary" (click)="showOpening.set(false)">ยกเลิก</button>
+    </div>
+  </div>
 }
 
 <!-- Form panel -->
@@ -256,7 +413,32 @@
               }
             </select>
           </div>
+          <div>
+            <label class="form-label">กระเป๋าเงิน</label>
+            <div class="route-box">{{ form.paymentMethod === 'CASH' ? 'เงินสดย่อย' : 'ธนาคาร' }}</div>
+          </div>
         </div>
+      </div>
+
+      <!-- ไฟล์แนบ -->
+      <div class="cf-section">
+        <div class="cf-section-title">รูปบิล / ไฟล์แนบ</div>
+        @for (a of attachments(); track a.id) {
+          <div class="att-row">
+            <button class="link-btn" (click)="viewAttachment(editingId!, a)">📎 {{ a.fileName }}</button>
+            <button class="btn-icon danger" (click)="deleteAttachment(a)" title="ลบไฟล์">✕</button>
+          </div>
+        }
+        @for (f of pendingFiles; track $index) {
+          <div class="att-row">
+            <span>🆕 {{ f.name }}</span>
+            <button class="btn-icon danger" (click)="removePending($index)" title="เอาออก">✕</button>
+          </div>
+        }
+        <label class="btn btn-secondary btn-sm attach-btn">
+          + แนบรูปบิล
+          <input type="file" accept="image/jpeg,image/png,application/pdf" multiple hidden (change)="onFilesPicked($event)" />
+        </label>
       </div>
     </div>
 

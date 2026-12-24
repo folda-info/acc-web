@@ -214,3 +214,35 @@
 .type-badge.tax { background: var(--bg); color: var(--text-muted); border: 1px dashed var(--border); white-space: nowrap; }
 .amt-breakdown { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
 .amt-tax { color: var(--text-muted); font-family: monospace; }
+
+.header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.wallet-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px;
+  @media (max-width: 640px) { grid-template-columns: 1fr; }
+}
+.wallet-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px;
+  &.total { border-color: var(--brand); }
+}
+.wallet-value { font-size: 1.35rem; font-weight: 700; font-family: monospace; }
+.wallet-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+.type-badge.transfer { background: #e0e7ff; color: #3730a3; }
+.row-transfer td { background: #fafafa; }
+.clip-btn { border: none; background: none; cursor: pointer; font-size: 0.85rem; padding: 0 2px; }
+
+.transfer-route {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: end;
+  > div { display: flex; flex-direction: column; gap: 5px; }
+}
+.route-box {
+  padding: 8px 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg);
+  font-size: 0.9rem;
+}
+.swap-btn { font-size: 1.1rem; margin-bottom: 4px; }
+.hint { font-size: 0.8rem; color: var(--text-muted); background: var(--bg); border-radius: 7px; padding: 8px 10px; }
+.keep-fee { display: flex; gap: 8px; align-items: flex-start; text-align: left; margin-top: 10px; color: var(--text); cursor: pointer; }
+.att-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; }
+.link-btn { border: none; background: none; color: var(--brand); cursor: pointer; padding: 0; font: inherit; text-align: left; }
+.attach-btn { align-self: flex-start; cursor: pointer; }

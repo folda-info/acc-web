@@ -6,6 +6,7 @@ import { ApiService } from '../../services/api.service';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { DatePickerComponent } from '../../shared/date-picker/date-picker.component';
 import { ymd } from '../../shared/be';
+import { firstValueFrom } from 'rxjs';
 
 interface Transaction {
   id: string; type: string; category: string | null;
@@ -13,11 +14,20 @@ interface Transaction {
   whtRate: string | null; whtAmount: string | null; whtDocNumber: string | null;
   netAmount: string | null; paymentMethod: string | null; refNumber: string | null;
   date: string; period: string | null; description: string | null; documentId: string | null; pvId?: string | null;
+  account?: string | null; toAccount?: string | null; transferId?: string | null;
+  feeAmount?: number; attachments?: number;
   createdAt: string;
 }
 
+interface Attachment { id: string; fileName: string; mimeType: string; size: number; createdAt: string; }
+type Wallet = { balance: number; opening: { amount: number; date: string } | null };
+interface Balances { BANK: Wallet; CASH: Wallet; total: number; }
+
+const ACCOUNT_LABEL: Record<string, string> = { BANK: 'ธนาคาร', CASH: 'เงินสดย่อย' };
+const ATTACH_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+
 const PAY_METHODS = ['TRANSFER', 'CASH', 'PROMPTPAY'];
-const PAY_LABELS: Record<string,string> = { TRANSFER: 'โอนเงิน', CASH: 'เงินสด', PROMPTPAY: 'พร้อมเพย์' };
+const PAY_LABELS: Record<string,string> = { TRANSFER: 'โอนเงิน', CASH: 'เงินสด', PROMPTPAY: 'พร้อมเพย์', CHEQUE: 'เช็ค' };
 const WHT_RATES = [1, 3, 5, 15];
 
 const MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -37,7 +47,20 @@ export class Cashflow implements OnInit {
   showForm   = signal(false);
   saving     = signal(false);
   editingId: string | null = null;
-  confirmDeleteId: string | null = null;
+  deleteRow: Transaction | null = null;
+  keepFee = false;
+
+  balances     = signal<Balances | null>(null);
+  accountFilter = '';
+  readonly accountLabel = ACCOUNT_LABEL;
+
+  showTransfer = signal(false);
+  transferForm = this.defaultTransfer();
+  showOpening  = signal(false);
+  openingForm  = this.defaultOpening();
+
+  attachments  = signal<Attachment[]>([]);
+  pendingFiles: File[] = [];
 
   // pagination state
   page       = signal(1);
@@ -79,6 +102,20 @@ export class Cashflow implements OnInit {
 
   today() { return ymd(); }
 
+  defaultTransfer() {
+    return { from: 'BANK', to: 'CASH', amount: null as number|null, fee: null as number|null,
+      date: this.today(), refNumber: '', description: '' };
+  }
+
+  defaultOpening() {
+    const b = this.balances?.();
+    const pick = (a: 'BANK' | 'CASH') => ({
+      amount: b?.[a].opening?.amount ?? null as number|null,
+      date: b?.[a].opening?.date?.slice(0, 10) ?? this.today(),
+    });
+    return { BANK: pick('BANK'), CASH: pick('CASH') };
+  }
+
   get categories() {
     return this.form.type === 'INCOME' ? this.incomeCategories() : this.expenseCategories();
   }
@@ -104,6 +141,12 @@ export class Cashflow implements OnInit {
 
   onTypeChange(t: string) {
     this.typeFilter = t;
+    this.page.set(1);
+    this.load();
+  }
+
+  onAccountChange(a: string) {
+    this.accountFilter = a;
     this.page.set(1);
     this.load();
   }
@@ -158,6 +201,7 @@ export class Cashflow implements OnInit {
     if (yr)              params.set('year',   yr);
     if (mo)              params.set('month',  String(mo));
     if (this.typeFilter) params.set('type',   this.typeFilter);
+    if (this.accountFilter) params.set('account', this.accountFilter);
     if (this.search)     params.set('search', this.search);
     params.set('page',  String(this.page()));
     params.set('limit', String(this.pageSize));
@@ -173,11 +217,18 @@ export class Cashflow implements OnInit {
       },
       error: () => this.loading.set(false),
     });
+    this.loadBalances();
+  }
+
+  loadBalances() {
+    this.api.get<Balances>('/transactions/balances').subscribe({ next: b => this.balances.set(b) });
   }
 
   openCreate() {
     this.editingId = null;
     this.form = this.defaultForm();
+    this.attachments.set([]);
+    this.pendingFiles = [];
     this.showForm.set(true);
   }
 
@@ -194,7 +245,71 @@ export class Cashflow implements OnInit {
       date: row.date.slice(0, 10),
       description: row.description ?? '',
     };
+    this.pendingFiles = [];
+    this.attachments.set([]);
+    if (row.attachments) this.loadAttachments(row.id);
     this.showForm.set(true);
+  }
+
+  loadAttachments(id: string) {
+    this.api.get<Attachment[]>(`/transactions/${id}/attachments`).subscribe({ next: a => this.attachments.set(a) });
+  }
+
+  onFilesPicked(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    for (const f of files) {
+      if (!ATTACH_TYPES.includes(f.type)) { this.snack.open(`${f.name}: แนบได้เฉพาะ PDF, JPG, PNG`, '', { duration: 3000 }); continue; }
+      if (f.size > 10 * 1024 * 1024) { this.snack.open(`${f.name}: ไฟล์ใหญ่เกิน 10MB`, '', { duration: 3000 }); continue; }
+      this.pendingFiles.push(f);
+    }
+  }
+
+  removePending(i: number) { this.pendingFiles.splice(i, 1); }
+
+  viewAttachment(txId: string, att: Attachment) {
+    const win = window.open('', '_blank');
+    this.api.getBlob(`/transactions/${txId}/attachments/${att.id}`).subscribe({
+      next: blob => { if (win) win.location.href = URL.createObjectURL(blob); },
+      error: () => { win?.close(); this.snack.open('เปิดไฟล์ไม่ได้', '', { duration: 3000 }); },
+    });
+  }
+
+  openFirstAttachment(row: Transaction) {
+    this.api.get<Attachment[]>(`/transactions/${row.id}/attachments`).subscribe({
+      next: list => { if (list[0]) this.viewAttachment(row.id, list[0]); },
+    });
+  }
+
+  deleteAttachment(att: Attachment) {
+    if (!this.editingId) return;
+    const id = this.editingId;
+    this.api.delete(`/transactions/${id}/attachments/${att.id}`).subscribe({
+      next: () => { this.loadAttachments(id); this.load(); },
+      error: () => this.snack.open('ลบไฟล์ไม่ได้', '', { duration: 3000 }),
+    });
+  }
+
+  private toBase64(f: File) {
+    return new Promise<string>((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(',')[1] ?? '');
+      r.onerror = reject;
+      r.readAsDataURL(f);
+    });
+  }
+
+  private async uploadPending(txId: string) {
+    let failed = 0;
+    for (const f of this.pendingFiles) {
+      try {
+        const dataBase64 = await this.toBase64(f);
+        await firstValueFrom(this.api.post(`/transactions/${txId}/attachments`, { fileName: f.name, mimeType: f.type, dataBase64 }));
+      } catch { failed++; }
+    }
+    this.pendingFiles = [];
+    return failed;
   }
 
   onWhtRateChange() {
@@ -214,22 +329,81 @@ export class Cashflow implements OnInit {
       ? this.api.put<Transaction>(`/transactions/${this.editingId}`, this.form)
       : this.api.post<Transaction>('/transactions', this.form);
     obs.subscribe({
-      next: () => { this.load(); this.closeForm(); this.snack.open('บันทึกแล้ว', '', { duration: 2000 }); this.saving.set(false); },
-      error: () => { this.snack.open('เกิดข้อผิดพลาด', '', { duration: 3000 }); this.saving.set(false); },
+      next: async tx => {
+        const failed = this.pendingFiles.length ? await this.uploadPending(tx.id) : 0;
+        this.load(); this.closeForm(); this.saving.set(false);
+        this.snack.open(failed ? `บันทึกแล้ว แต่แนบไฟล์ไม่สำเร็จ ${failed} ไฟล์` : 'บันทึกแล้ว', '', { duration: failed ? 4000 : 2000 });
+      },
+      error: e => { this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 3000 }); this.saving.set(false); },
     });
   }
 
-  confirmDelete(id: string) { this.confirmDeleteId = id; }
-  cancelDelete() { this.confirmDeleteId = null; }
+  openTransfer() {
+    this.transferForm = this.defaultTransfer();
+    this.showTransfer.set(true);
+  }
+
+  swapTransfer() {
+    const f = this.transferForm;
+    [f.from, f.to] = [f.to, f.from];
+  }
+
+  saveTransfer() {
+    if (this.saving()) return;
+    const f = this.transferForm;
+    if (!f.amount || f.amount <= 0) { this.snack.open('ใส่จำนวนเงิน', '', { duration: 2500 }); return; }
+    this.saving.set(true);
+    this.api.post('/transactions/transfer', f).subscribe({
+      next: () => { this.saving.set(false); this.showTransfer.set(false); this.load(); this.snack.open('บันทึกการโอนแล้ว', '', { duration: 2000 }); },
+      error: e => { this.saving.set(false); this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 3000 }); },
+    });
+  }
+
+  openOpening() {
+    this.openingForm = this.defaultOpening();
+    this.showOpening.set(true);
+  }
+
+  async saveOpening() {
+    if (this.saving()) return;
+    const accounts = (['BANK', 'CASH'] as const).filter(a => this.openingForm[a].amount != null);
+    if (!accounts.length) { this.snack.open('ใส่ยอดยกมาอย่างน้อย 1 กระเป๋า', '', { duration: 2500 }); return; }
+    this.saving.set(true);
+    try {
+      for (const a of accounts) {
+        const b = await firstValueFrom(this.api.put<Balances>('/transactions/opening', { account: a, ...this.openingForm[a] }));
+        this.balances.set(b);
+      }
+      this.showOpening.set(false);
+      this.snack.open('บันทึกยอดยกมาแล้ว', '', { duration: 2000 });
+    } catch (e: any) {
+      this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 3000 });
+    }
+    this.saving.set(false);
+  }
+
+  confirmDelete(row: Transaction) { this.deleteRow = row; this.keepFee = false; }
+  cancelDelete() { this.deleteRow = null; this.keepFee = false; }
 
   doDelete() {
-    if (!this.confirmDeleteId) return;
-    const id = this.confirmDeleteId;
-    this.confirmDeleteId = null;
-    this.api.delete(`/transactions/${id}`).subscribe({
+    if (!this.deleteRow) return;
+    const row = this.deleteRow;
+    const q = row.type === 'TRANSFER' && this.keepFee ? '?keepFee=1' : '';
+    this.cancelDelete();
+    this.api.delete(`/transactions/${row.id}${q}`).subscribe({
       next: () => { this.load(); this.snack.open('ลบแล้ว', '', { duration: 2000 }); },
-      error: () => this.snack.open('เกิดข้อผิดพลาด', '', { duration: 3000 }),
+      error: e => this.snack.open(e?.error?.error ?? 'เกิดข้อผิดพลาด', '', { duration: 3000 }),
     });
+  }
+
+  isManual(row: Transaction) { return !row.documentId && !row.pvId && !row.transferId && this.isCash(row); }
+
+  routeLabel(row: Transaction) { return `${ACCOUNT_LABEL[row.account ?? ''] ?? '—'} → ${ACCOUNT_LABEL[row.toAccount ?? ''] ?? '—'}`; }
+
+  methodLabel(row: Transaction) {
+    if (row.type === 'TRANSFER') return '';
+    if (this.isTaxPaid(row)) return this.accountLabel['BANK'];
+    return PAY_LABELS[row.paymentMethod ?? ''] ?? 'โอนเงิน';
   }
 
   pagesArray() {
@@ -242,10 +416,11 @@ export class Cashflow implements OnInit {
     return [...window].sort((a, b) => a - b);
   }
 
-  private static TAX_LABEL: Record<string, string> = { WHT_PAYABLE: 'หัก ณ ที่จ่าย', VAT_INPUT: 'ภาษีซื้อ', WHT_FILED: 'นำส่ง ภ.ง.ด.' };
+  private static TAX_LABEL: Record<string, string> = { WHT_PAYABLE: 'หัก ณ ที่จ่าย', VAT_INPUT: 'ภาษีซื้อ', WHT_FILED: 'นำส่ง ภ.ง.ด.', VAT_PAID: 'นำส่ง ภ.พ.30' };
   isCash(row: { type: string }) { return row.type === 'INCOME' || row.type === 'EXPENSE'; }
+  isTaxPaid(row: { type: string }) { return row.type === 'WHT_FILED' || row.type === 'VAT_PAID'; }
   typeLabel(row: { type: string }) {
-    return row.type === 'INCOME' ? 'รับ' : row.type === 'EXPENSE' ? 'จ่าย' : Cashflow.TAX_LABEL[row.type] ?? row.type;
+    return row.type === 'INCOME' ? 'รับ' : row.type === 'EXPENSE' ? 'จ่าย' : row.type === 'TRANSFER' ? 'ย้ายเงิน' : Cashflow.TAX_LABEL[row.type] ?? row.type;
   }
 
   isPvPaid(row: Transaction) { return row.type === 'EXPENSE' && !!row.pvId && row.netAmount != null; }
